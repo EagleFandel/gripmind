@@ -104,14 +104,21 @@ rdk/
   servo_control.py    # ST3215 总线舵机控制（V2B 外骨骼）
   fmg_bridge.py       # FMG 信号桥接
   fmg_probe.py        # FMG 传感器探测/标定
-  fmg_live.html       # FMG 实时波形界面
+  fmg_live.html       # FMG 检测页（:8082/live）：静止测试 + 运动测试，测完自动训练，
+                      # 意图经 POST /api/intent 回传桥接，驱动执行端
+  fmg_dev.html        # FMG 开发页：全部测试、实时波形、录制、训练、调试开关；
+                      # 嵌在总控台 :8083/console 的硬件控制下方（也可单独打开 :8082/dev）
   panel.py            # 控制面板
   showcase.html       # 演示页
   wiring.html         # 接线图
 models/               # 3D 打印结构件（原创设计，STL/3MF）
+fmg/
+  firmware/           # ESP32-S3 采样固件（8 路 200 Hz，USB / UART / 蓝牙 LE「FMG-Band」）
+  docs/PROTOCOL.md    # 20 字节帧格式、蓝牙 UUID、意图回传接口
+  tools/              # 笔记本调试用：fmg_live.py（同一检测页）、蓝牙接收示例
 ```
 
-FMG 意图识别完整实现见队友仓库：[dd2mf/ddc2026-fmg](https://github.com/dd2mf/ddc2026-fmg)
+FMG 臂环说明见 [fmg/README.md](fmg/README.md)（历史记录在 [dd2mf/ddc2026-fmg](https://github.com/dd2mf/ddc2026-fmg)）。
 
 **运行（V2A 气动）**
 
