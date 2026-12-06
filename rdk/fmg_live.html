@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMG Live</title>
+<style>
+/* VOICE work: a bench instrument, calm and exact
+   IDEA the front panel of a lab scope for one armband
+   PICTURE the selected channel drawn large and live, eight small lanes under it
+   COLOUR white or night ground, black ink, concrete planes, safety yellow = force (same as the module sheet)
+   TYPE system sans (works offline), tabular figures
+   LAYOUT laptop: plot left, readout + link + recorder right; phone: plot, readout, lanes, link, recorder */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#121211,#f1f0ec);--mute:light-dark(#5b5b57,#a9a8a2);--plane:light-dark(#d8d8d4,#3b3b37);--plane2:light-dark(#f0efeb,#252523);--line:light-dark(#b4b4ae,#55554f);--y:#ffe600;--oy:#121211;--bad:light-dark(#b3001b,#ff7a7a)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:14px max(3vw,16px);border-bottom:1px solid var(--line)}
+h1{margin:0;font-weight:500;font-size:32px;line-height:1.05;letter-spacing:-.02em}
+h2{margin:0;font-weight:500;font-size:22px;line-height:1.1}
+h3{margin:0 0 8px;font-size:16px;font-weight:700}
+.pill{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 12px;border:1px solid var(--line);border-radius:999px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.pill.ok .dot{background:var(--y);box-shadow:0 0 0 1.5px var(--oy)}
+.pill.bad{border-color:var(--bad);color:var(--bad)}
+.pill.bad .dot{background:var(--bad)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;padding:18px max(3vw,16px) 32px;max-width:1440px;margin:0 auto}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+.phead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.fig{position:relative}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+#bigw{height:clamp(240px,42vh,440px);border:1px solid var(--line);border-radius:6px}
+.lanes{display:grid;gap:3px;margin-top:12px}
+.lane{display:grid;grid-template-columns:5.2em minmax(0,1fr) 5em;gap:8px;align-items:center;height:40px;border-radius:4px;padding-right:6px}
+.lane.on{background:var(--plane2)}
+.lane canvas{width:100%;height:34px;display:block}
+.lane button{min-height:36px;border-color:transparent;background:transparent;padding:0 8px;text-align:left}
+.lane.on button{border-color:var(--ink)}
+.val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--plane2)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button.rec[aria-pressed=true]{background:var(--y);color:var(--oy);border-color:var(--oy)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.card{border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:14px}
+.now{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.now b{font-size:clamp(48px,6vw,68px);font-weight:500;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.now span{color:var(--mute)}
+.badge{display:inline-block;background:var(--y);color:var(--oy);border-radius:3px;padding:1px 8px;font-size:14px;font-weight:700;visibility:hidden}
+.badge.show{visibility:visible}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0 12px}
+dt{color:var(--mute);font-size:15px}
+dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+dd.warn{color:var(--bad);font-weight:700}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+#recs{list-style:none;padding:0;margin:10px 0 0;max-height:220px;overflow:auto;font-size:15px}
+#recs li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+#recs a{color:var(--ink)}
+kbd{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:3px;padding:0 4px}
+.cue{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:var(--y);color:var(--oy);border-radius:6px;padding:12px 16px;margin-bottom:10px}
+.cue[hidden]{display:none}
+.cue canvas{flex:none;width:270px;height:180px;background:#fff;border-radius:4px;border:1px solid var(--oy)}
+.cue.act{background:var(--ink);color:var(--bg)}
+.cue b{font-size:clamp(24px,3vw,34px);font-weight:600;line-height:1.1;flex:1 1 12em}
+.cue span{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;min-width:1.2em;text-align:right}
+.cue button{border-color:currentColor;background:transparent;color:inherit}
+.prog{flex:1 1 100%;height:6px;background:color-mix(in srgb,currentColor 20%,transparent);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:currentColor}
+#tres{margin-top:16px}
+#tres[hidden]{display:none}
+#tarmw[hidden]{display:none}
+.tw{overflow-x:auto}
+#tres table{width:100%;border-collapse:collapse;font-size:15px}
+#tres th,#tres td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+#tres th{font-size:14px}
+#tres td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chg{display:flex;align-items:center;gap:8px;min-width:150px}
+.chg .barc{flex:1;height:12px;background:var(--plane2);border-radius:2px;position:relative}
+.chg .barc i{position:absolute;left:0;top:0;bottom:0;background:var(--y);border-right:2px solid var(--ink)}
+.chg span{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:5.5em;text-align:right}
+.vd-good{font-weight:700}
+.vd-warn{font-weight:700}
+.vd-bad{color:var(--bad);font-weight:700}
+#tacc{font-size:18px;font-weight:600;line-height:1.35;margin:0 0 12px}
+.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px 20px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:12px 16px;margin-bottom:14px}
+@media(max-width:600px){.det{grid-template-columns:minmax(0,1fr)}}
+.det .state{font-size:clamp(34px,4.6vw,56px);font-weight:600;line-height:1;letter-spacing:-.02em;padding:14px;border-radius:4px;background:var(--plane2);text-align:center}
+.det .state.fist{background:var(--y);color:var(--oy)}
+.det .state.open{background:var(--ink);color:var(--bg)}
+.det .state.unsure{opacity:.4}
+.det .state small{display:block;font-size:15px;font-weight:400;letter-spacing:0;margin-bottom:8px;opacity:.8}
+.det .state.wait{color:var(--mute);font-size:clamp(22px,2.6vw,30px)}
+.det .state.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.det .state.pop{animation:none}}
+.dlog{grid-column:1/-1;margin:0;font-size:15px;color:var(--mute)}
+.quick{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:15px;line-height:1.4;cursor:pointer}
+.quick input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--ink)}
+.dlog[hidden]{display:none}
+.det .state.off{grid-column:1/-1;font-size:17px;font-weight:400;letter-spacing:0;line-height:1.4;color:var(--mute);text-align:left;background:transparent;padding:0}
+.probs{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.4em;gap:8px 10px;align-items:center;font-size:15px}
+.probs[hidden]{display:none}
+.dwarn{grid-column:1/-1;margin:0;color:var(--bad);font-weight:700;font-size:15px}
+.zwarn{margin:10px 0 0;color:var(--bad);font-weight:700;font-size:15px}
+.dwarn[hidden]{display:none}
+.probs .barc{height:14px;background:var(--plane2);border-radius:2px;position:relative;overflow:hidden}
+.probs .barc i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ink)}
+.probs .barc b{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--y);box-shadow:0 0 0 1px var(--ink)}
+.probs .p{text-align:right;font-variant-numeric:tabular-nums}
+select{font:inherit;font-size:15px;min-height:44px;padding:0 8px;border:1px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
+.field{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>FMG live</h1>
+  <a href="/" style="color:var(--ink);font-size:16px">Bridge</a>
+  <a href="/wiring" style="color:var(--ink);font-size:16px">Wiring guide</a>
+  <div class="pill" id="conn"><span class="dot"></span><span id="connt">Connecting to the board…</span></div>
+</header>
+<main>
+  <section>
+    <div class="cue" id="cue" hidden><canvas id="cuefig" aria-hidden="true"></canvas><b id="cuet">Get ready</b><span id="cues"></span><button id="tstop">Stop</button><div class="prog"><i id="cuep"></i></div></div>
+    <div class="det" id="det"><div class="state off" id="dstate">No detector yet. Run the signal test: it trains one when it finishes.</div><div class="probs" id="dprobs" hidden></div><p class="dlog" id="dgate" hidden>Arm moving: the band reads like none of the trained positions, so commands are paused.</p><p class="dlog" id="dhint" hidden>Relax your hand for a moment: after a command, the next one waits until the detector sees rest (or turn on Quick changes).</p><p class="dlog" id="dlog" hidden></p><p class="dwarn" id="dwarn" hidden>The readings don't match what the detector learned. The band has probably moved: run the signal test again.</p></div>
+    <div class="phead">
+      <h2 id="selname">Channel 1</h2>
+      <div class="seg" role="group" aria-label="Time window">
+        <button data-win="5" aria-pressed="false">5 s</button><button data-win="10" aria-pressed="true">10 s</button><button data-win="30" aria-pressed="false">30 s</button>
+      </div>
+    </div>
+    <div class="fig" id="bigw"><canvas id="big" aria-label="Selected channel, live"></canvas></div>
+    <div class="lanes" id="lanes"></div>
+    <p class="zwarn" id="zwarn" hidden></p>
+    <p class="note">Click a channel to draw it large. A channel reads 0 mV when nothing presses on its sensor (or nothing is wired to it).</p>
+    <div class="card" id="tres" hidden><h3 id="tsum">Signal test results</h3><p id="tacc"></p><div class="seg" id="tarmw" hidden style="margin-top:10px"><button id="tarm">Teach the detector these arm moves</button></div><div class="tw"><table><thead><tr><th>Ch</th><th class="n">At rest</th><th>Change on fist</th><th>Change on open hand</th><th class="n">Noise</th><th>Verdict</th></tr></thead><tbody id="tbody"></tbody></table></div><p class="note" id="tnote"></p></div>
+  </section>
+  <aside>
+    <div class="card">
+      <h3>Signal test</h3>
+      <p class="note" style="margin-top:0">About 45 seconds with the band on: rest, then 3 fists and 3 open hands in mixed order. Follow the prompt above the plot. It is saved as a recording and trains the detector.</p>
+      <span class="field">Test</span>
+      <div class="seg" role="group" aria-label="Test">
+        <button data-eff="full" aria-pressed="true">Full</button><button data-eff="light" aria-pressed="false">Light (20%)</button><button data-eff="still" aria-pressed="false">Fingers still</button><button data-eff="arm" aria-pressed="false">Arm moves</button><button data-eff="armlight" aria-pressed="false">Light arm moves</button><button data-eff="lightpos" aria-pressed="false">Light, arm positions</button>
+      </div>
+      <p class="note" id="effnote"></p>
+      <div class="seg" style="margin-top:10px"><button id="btest">Run signal test</button></div>
+      <p class="note" id="tmsg"></p>
+    </div>
+    <div class="card">
+      <h3>Detector</h3>
+      <p class="note" id="dinfo" style="margin-top:0">Not trained.</p>
+      <label class="field" for="dsrc">Train from a recording</label>
+      <select id="dsrc"></select>
+      <div class="seg" style="margin-top:8px"><button id="dtrain">Train</button><button id="dadd">Add to detector</button></div>
+      <div class="seg" style="margin-top:8px"><button id="dzero">Re-zero (hand relaxed)</button><button id="dclear">Clear</button></div>
+      <label class="quick"><input type="checkbox" id="dgatec"><span><b>Pause during arm moves.</b> No commands while the band reads like none of the trained positions, as when you turn your palm. Fewer false commands, but an attempt made while the arm is moving may be missed.</span></label>
+      <label class="quick"><input type="checkbox" id="dquick"><span><b>Quick changes.</b> Switch between Close and Open without relaxing in between, and wait 150 ms of rest instead of 300 ms. Gives a few more false commands, mostly while turning the palm.</span></label>
+      <p class="note">Train again each time the band goes back on: a detector from an earlier wearing gets most answers wrong. If the readings drift while you wear it, relax your hand and press Re-zero.</p>
+      <p class="note" id="dmsg"></p>
+      <p class="note">Every glove command is also sent to this board's bridge, which drives the hand: Close grips the servo exoskeleton / inflates the pneumatic glove, Open releases it.</p>
+    </div>
+    <div class="card">
+      <div class="now"><b id="nowv">–</b><span>mV</span><span class="badge" id="sat">Full scale</span></div>
+      <dl>
+        <dt>Rise above zero</dt><dd id="rise">–</dd>
+        <dt>Peak since cleared</dt><dd id="peak">–</dd>
+        <dt>Zero (baseline)</dt><dd id="zero">not set</dd>
+      </dl>
+      <div class="seg"><button id="bzero">Set zero</button><button id="bpeak">Clear peak</button></div>
+    </div>
+    <div class="card">
+      <h3>Link</h3>
+      <dl>
+        <dt>Port</dt><dd id="lport">–</dd>
+        <dt>Frame rate</dt><dd id="lrate">–</dd>
+        <dt>Frames received</dt><dd id="lframes">–</dd>
+        <dt>Checksum errors</dt><dd id="lcrc">–</dd>
+        <dt>Dropped frames</dt><dd id="ldrop">–</dd>
+        <dt>Worst sample time</dt><dd id="lworst">not measured</dd>
+      </dl>
+      <button id="bmeasure">Measure sample time</button>
+      <p class="note" id="lpins"></p>
+    </div>
+    <div class="card">
+      <h3>Record</h3>
+      <div class="seg" role="group" aria-label="Label for the samples being recorded">
+        <button data-label="rest" aria-pressed="true">Rest <kbd>1</kbd></button><button data-label="grip" aria-pressed="false">Grip <kbd>2</kbd></button><button data-label="release" aria-pressed="false">Release <kbd>3</kbd></button><button data-label="other" aria-pressed="false">Other <kbd>4</kbd></button>
+      </div>
+      <p class="note">Switch the label as the person changes gesture; every row in the file carries the label active at that moment.</p>
+      <div class="seg" style="margin-top:10px"><button class="rec" id="brec" aria-pressed="false">Start recording <kbd>R</kbd></button></div>
+      <p id="recst" class="note">Not recording.</p>
+      <ul id="recs"></ul>
+    </div>
+  </aside>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const NB=6000,FS=200;
+const buf=Array.from({length:8},()=>new Float32Array(NB));
+let head=0,count=0,sel=0,win=10,zero=null,peak=0,st=null,dirty=true,lastUI=0;
+const get=(c,k)=>buf[c][(head-1-k+NB*2)%NB];
+
+/* colours for canvas, refreshed on theme change */
+const probe=document.createElement('span');probe.style.display='none';document.body.append(probe);
+const cvar=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color};
+let C={};const refreshC=()=>{C={ink:cvar('--ink'),mute:cvar('--mute'),line:cvar('--line'),y:'#ffe600'};dirty=true};
+refreshC();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',refreshC);
+
+/* lanes */
+$('#lanes').innerHTML=Array.from({length:8},(_,c)=>`<div class="lane" data-c="${c}"><button data-c="${c}" aria-pressed="false">Ch ${c+1}</button><canvas aria-hidden="true"></canvas><span class="val" id="v${c}">–</span></div>`).join('');
+const lanes=$$('#lanes canvas');
+function select(c){sel=c;peak=0;zero=null;$$('.lane').forEach(l=>l.classList.toggle('on',+l.dataset.c===c));$$('.lane button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.c===c)));$('#selname').textContent='Channel '+(c+1);dirty=true;ui(true)}
+$('#lanes').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b)select(+b.dataset.c)});
+$$('[data-win]').forEach(b=>b.addEventListener('click',()=>{win=+b.dataset.win;$$('[data-win]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));dirty=true}));
+
+/* drawing */
+function fit(cv){const d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);return [g,W,H]}
+function yScale(){const n=Math.min(count,win*FS);let mx=0;for(let c=0;c<8;c++)for(let k=0;k<n;k+=2){const v=get(c,k);if(v>mx)mx=v}
+  const want=Math.max(100,mx*1.1),raw=want/4,pw=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/pw,step=(m<=1?1:m<=2?2:m<=5?5:10)*pw;
+  return {top:Math.ceil(want/step)*step,step}}
+function trace(g,c,x0,y0,W,H,top,lw){
+  const n=Math.min(count,win*FS);if(n<2)return;
+  const cols=Math.max(2,Math.floor(W));const per=n/cols;const pts=[];
+  for(let i=0;i<cols;i++){const a=Math.floor(i*per),b=Math.max(a+1,Math.floor((i+1)*per));let mx=-1e9;for(let k=a;k<b&&k<n;k++){const v=get(c,n-1-k);if(v>mx)mx=v}pts.push(mx)}
+  const off=W*(1-n/(win*FS));
+  const X=i=>x0+off+(W-off)*(i/(cols-1)),Y=v=>y0+H-Math.max(0,Math.min(1,v/top))*H;
+  g.beginPath();g.moveTo(X(0),y0+H);pts.forEach((p,i)=>g.lineTo(X(i),Y(p)));g.lineTo(X(cols-1),y0+H);g.closePath();g.fillStyle=C.y;g.globalAlpha=.9;g.fill();g.globalAlpha=1;
+  g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(i),Y(p)):g.moveTo(X(i),Y(p)));g.strokeStyle=C.ink;g.lineWidth=lw;g.stroke();
+}
+function drawBig({top,step}){
+  const [g,W,H]=fit($('#big'));const m={l:56,r:14,t:12,b:30},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  g.font='13px system-ui,sans-serif';g.textAlign='right';g.textBaseline='middle';
+  for(let v=0;v<=top+1e-9;v+=step){const y=m.t+ph-v/top*ph;g.strokeStyle=C.line;g.lineWidth=v?.5:1;g.beginPath();g.moveTo(m.l,y);g.lineTo(W-m.r,y);g.stroke();g.fillStyle=C.mute;g.fillText(String(v),m.l-8,y)}
+  g.textAlign='center';g.textBaseline='top';const tstep=win<=5?1:win<=10?2:5;
+  for(let s=0;s<=win;s+=tstep){const x=m.l+pw*(1-s/win);g.fillStyle=C.mute;g.fillText(s?`−${s} s`:'now',x,H-m.b+8)}
+  trace(g,sel,m.l,m.t,pw,ph,top,2);
+  if(zero!==null){const y=m.t+ph-zero/top*ph;g.setLineDash([5,4]);g.strokeStyle=C.ink;g.lineWidth=1;g.beginPath();g.moveTo(m.l,y);g.lineTo(W-m.r,y);g.stroke();g.setLineDash([]);g.textAlign='left';g.textBaseline='bottom';g.fillStyle=C.ink;g.fillText('zero',m.l+6,y-3)}
+  if(count<2){g.fillStyle=C.mute;g.textAlign='center';g.textBaseline='middle';g.fillText('Waiting for data…',m.l+pw/2,m.t+ph/2)}
+}
+function draw(){const sc=yScale(),top=sc.top;drawBig(sc);lanes.forEach((cv,c)=>{const [g,W,H]=fit(cv);g.strokeStyle=C.line;g.beginPath();g.moveTo(0,H-.5);g.lineTo(W,H-.5);g.stroke();trace(g,c,0,1,W,H-2,top,c===sel?1.8:1.2)})}
+function loop(){if(dirty){draw();dirty=false}requestAnimationFrame(loop)}
+new ResizeObserver(()=>{dirty=true}).observe($('#bigw'));
+
+/* readouts */
+const nowOf=c=>{const n=Math.min(10,count);if(!n)return null;let s=0;for(let k=0;k<n;k++)s+=get(c,k);return s/n};
+const fullScale=c=>{if(count<40)return false;const v=get(c,0);if(v<3000)return false;for(let k=1;k<40;k++)if(get(c,k)!==v)return false;return true};
+const mv=v=>v===null?'–':Math.round(v)+' mV';
+function setConn(ok,text){const p=$('#conn');p.classList.toggle('ok',ok);p.classList.toggle('bad',!ok);$('#connt').textContent=text}
+function ui(force){
+  const t=performance.now();if(!force&&t-lastUI<150)return;lastUI=t;
+  for(let c=0;c<8;c++)$('#v'+c).textContent=count?Math.round(nowOf(c))+' mV':'–';
+  const v=nowOf(sel);$('#nowv').textContent=v===null?'–':Math.round(v);
+  $('#rise').textContent=zero===null||v===null?'set zero first':Math.round(v-zero)+' mV';
+  $('#peak').textContent=count?Math.round(peak)+' mV':'–';$('#zero').textContent=zero===null?'not set':Math.round(zero)+' mV';
+  $('#sat').classList.toggle('show',fullScale(sel));
+  if(T){const p=PH[T.ph];$('#cuet').textContent=p.cue;$('#cues').textContent=Math.max(1,Math.ceil(p.d-(T.i-T.start)/FS));
+   $('#cuep').style.width=(100*(PH.slice(0,T.ph).reduce((a,q)=>a+q.d*FS,0)+(T.i-T.start))/TOTAL).toFixed(1)+'%';$('#cue').classList.toggle('act',p.k==='fist'||p.k==='open'||p.k==='arm')}
+  drawDet();
+  if(!st)return;
+  if(st.connected)setConn(st.rate>150,st.rate>150?`Streaming, ${st.rate.toFixed(0)} frames/s`:'Connected, waiting for frames…');
+  else setConn(false,st.error||'Board not connected');
+  $('#lport').textContent=st.port||'–';$('#lport').title=st.port||'';
+  $('#lrate').textContent=st.rate.toFixed(1)+' Hz';$('#lframes').textContent=st.frames.toLocaleString();
+  $('#lcrc').textContent=st.crc_err;$('#lcrc').classList.toggle('warn',st.crc_err>0);
+  $('#ldrop').textContent=st.dropped;$('#ldrop').classList.toggle('warn',st.dropped>0);
+  const m=/worst sample time (\d+) us \(budget (\d+)\)/.exec(st.stats||'');
+  if(m){$('#lworst').textContent=`${(m[1]/1000).toFixed(2)} of ${(m[2]/1000).toFixed(0)} ms`;$('#lworst').classList.toggle('warn',+m[1]>+m[2]*.9)}
+  $('#lpins').textContent='Pins: '+st.pins;
+  $$('[data-label]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.label===st.label)));
+  const r=st.rec;$('#brec').setAttribute('aria-pressed',String(!!r));$('#brec').firstChild.textContent=r?'Stop recording ':'Start recording ';
+  $('#recst').textContent=r?`Recording ${r.name}: ${r.secs.toFixed(1)} s, ${r.rows.toLocaleString()} rows, label “${st.label}”.`:'Not recording.';
+}
+
+/* signal test: phases are timed by the 200 Hz sample clock, so they line up with the data */
+/* effort levels: "light" and "fingers still" are the closest a healthy tester gets to a weak hand */
+const EFF={
+  full:{name:'full effort',note:'Firm fists and wide-open hands.',f:['Make a firm fist','fist'],o:['Spread your fingers wide','open hand']},
+  light:{name:'light effort',note:'Close and open gently, with about a fifth of your strength, the way a weak hand would.',f:['Close your hand gently (20%)','gentle fist'],o:['Open your hand gently (20%)','gentle open']},
+  arm:{name:'arm moves',note:'Needs a detector from this wearing: run Full first. Keep your hand relaxed while you turn your palm, bend your wrist, lift your arm and bend your elbow; then hold a fist, and an open hand, while you turn your palm. It counts the glove commands that should not happen. It does not retrain the detector.'},
+  armlight:{name:'light arm moves',note:'Needs a detector from this wearing: run Full first (and add a Light test to it if you can). The same as Arm moves, but the fist and the open hand are gentle, about a fifth of your strength, while you turn your palm: the way a weak hand would try. It counts the glove commands that should not happen, and whether the gentle attempts are caught.'},
+  lightpos:{name:'light in arm positions',note:'Calibration for gentle attempts while the arm is not resting on the table. Hold your arm still in three positions (palm down, palm up, arm raised) and in each one close and open your hand gently, about a fifth of your strength. Two gentle attempts of each in every position. Moving between positions is taught as rest. About 1.5 minutes; it trains the detector when it finishes. For a steadier detector, run it twice and add the second run with Add to detector.'},
+  still:{name:'fingers still',note:'Rest your hand flat on the table and hold the fingers down with your other hand. Try to make a fist or spread your fingers, but do not let them move.',f:['Try to make a fist, fingers still','try a fist'],o:['Try to spread your fingers, fingers still','try to open']}};
+let eff='full',PH=[],TOTAL=0;
+/* mixed order, so "rest" is recorded both after a fist and after an open hand
+   (the arm reads lower for a while after a fist; a model must not take that for an open hand) */
+/* arm moves: relaxed-hand arm movement is labelled "other"; a held fist / open hand while the palm turns
+   checks that turning does not flip the glove command */
+const isArm=e=>e==='arm'||e==='armlight';
+const ARM=[['turn your palm up and down','turning the palm','turn'],['bend your wrist up and down','bending the wrist','wrist'],['lift your arm up and down','lifting the arm','lift'],['bend and straighten your elbow','bending the elbow','elbow']];
+function buildArm(light){PH=[{k:'ready',d:3,cue:'Get ready: relax your hand',lab:'rest'},{k:'rest',d:4,cue:`Keep your hand relaxed. Next: ${ARM[0][0]}`,lab:'rest'}];
+  ARM.forEach((a,j)=>PH.push({k:'arm',a:a[2],d:4,cue:`Hand relaxed: ${a[0]}`,lab:'other'},{k:'rest',d:3,cue:'Stop, hand relaxed. Next: '+(ARM[j+1]?ARM[j+1][0]:light?'close your hand gently and keep it':'make a fist and keep it'),lab:'rest'}));
+  PH.push({k:'fist',a:light?'lightfturn':'fistturn',d:5,cue:light?'Close your hand gently (20%), keep it, and turn your palm up and down':'Make a fist, keep it, and turn your palm up and down',lab:'grip'},{k:'rest',d:3,cue:light?'Relax. Next: open your hand gently and keep it open':'Relax. Next: open your hand and keep it open',lab:'rest'},
+    {k:'open',a:light?'lightoturn':'openturn',d:5,cue:light?'Open your hand gently (20%), keep it, and turn your palm up and down':'Spread your fingers, keep them open, and turn your palm up and down',lab:'release'},{k:'rest',d:3,cue:'Relax',lab:'rest'});
+  TOTAL=PH.reduce((a,p)=>a+p.d*FS,0)}
+/* light in arm positions: the arm's position shifts every sensor by more than a gentle attempt does (7 Dec: ch1 at rest
+   25-243 mV across positions, a gentle attempt 20-40 mV), so calibrate rest and gentle attempts in each held position.
+   Moving into a position is labelled "other" and trained as rest. */
+/* 2 attempts per position: the first calibration (1 per position) gave the detector only 3 gentle fists and 3 gentle opens */
+const REPS=2,POS=[['pd','turn your palm down and keep your arm still','palm down'],['pu','turn your palm up and keep your arm still','palm up'],['up','lift your forearm up, elbow bent, and hold it there','arm raised']];
+function buildPos(){PH=[{k:'ready',d:3,cue:'Get ready: relax your hand',lab:'rest'}];
+  POS.forEach(([a,how,where],j)=>{const W=where[0].toUpperCase()+where.slice(1);
+    PH.push({k:'arm',a,d:3,cue:`Hand relaxed: ${how}`,lab:'other'},{k:'rest',a,d:3,cue:`${W}, hand relaxed. Next: close gently`,lab:'rest'});
+    for(let r=1;r<=REPS;r++)PH.push(
+      {k:'fist',a:a+'f',d:3,cue:`${W}: close your hand gently, 20% (${r} of ${REPS})`,lab:'grip'},
+      {k:'rest',a,d:3,cue:'Relax, keep the arm there. Next: open gently',lab:'rest'},
+      {k:'open',a:a+'o',d:3,cue:`${W}: open your hand gently, 20% (${r} of ${REPS})`,lab:'release'},
+      {k:'rest',a,d:3,cue:r<REPS?'Relax, keep the arm there. Next: close gently':POS[j+1]?`Relax. Next: ${POS[j+1][1]}`:'Relax',lab:'rest'})});
+  TOTAL=PH.reduce((a,p)=>a+p.d*FS,0)}
+function buildPH(e){if(isArm(e))return buildArm(e==='armlight');if(e==='lightpos')return buildPos();const E=EFF[e],ORDER='fooffo',n={f:0,o:0};
+  const ra=e==='still'?'stillr':'rest';PH=[{k:'ready',a:ra,d:3,cue:'Get ready: relax your hand',lab:'rest'},{k:'rest',a:ra,d:5,cue:`Relax your hand. First: ${E[ORDER[0]][1]}`,lab:'rest'}];
+  [...ORDER].forEach((m,j)=>{const nx=ORDER[j+1];n[m]++;
+    PH.push({k:m==='f'?'fist':'open',a:{full:'',light:'light',still:'still'}[e]+(m==='f'?(e==='full'?'fist':'f'):(e==='full'?'open':'o')),d:3,cue:`${E[m][0]} (${n[m]} of 3)`,lab:m==='f'?'grip':'release'},{k:'rest',a:ra,d:3,cue:nx?`Relax. Next: ${E[nx][1]}`:'Relax',lab:'rest'})});
+  TOTAL=PH.reduce((a,p)=>a+p.d*FS,0)}
+function setEff(e){if(T)return;eff=e;$$('[data-eff]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.eff===e)));$('#effnote').textContent=EFF[e].note}
+$$('[data-eff]').forEach(b=>b.addEventListener('click',()=>setEff(b.dataset.eff)));
+const CHs=()=>Array.from({length:8},()=>[]);
+let T=null;
+function testStart(){
+  if(!st||!st.connected||st.rate<150){$('#tmsg').textContent='The board is not streaming. Plug it in first.';return}
+  if(isArm(eff)&&!DM){$('#tmsg').textContent='Run the Full test first: the arm test checks the detector it trains.';return}
+  buildPH(eff);
+  T={i:0,ph:0,start:0,eff,rest:CHs(),noise:CHs(),fist:[],open:[],cur:CHs(),max:new Array(8).fill(0)};
+  $('#tmsg').textContent='';$('#cue').hidden=false;FIG.start();$('#tres').hidden=true;$('#btest').disabled=true;
+  post('/api/label',{label:'rest'}).then(()=>post('/api/record',{action:'start',note:'signal test, '+EFF[eff].name}));ui(true);
+}
+function testSample(r){
+  const p=PH[T.ph];
+  if(p.k!=='ready'&&T.i-T.start>=FS){for(let c=0;c<8;c++){const v=r[c+1];T.cur[c].push(v);if(p.k!=='rest'&&v>T.max[c])T.max[c]=v}}
+  T.i++;
+  if(T.i-T.start<p.d*FS)return;
+  if(p.k==='rest'){for(let c=0;c<8;c++){for(const v of T.cur[c])T.rest[c].push(v);if(T.ph===PH.findIndex(q=>q.k==='rest'))for(const v of T.cur[c])T.noise[c].push(v)}}
+  else if(p.k==='fist'||p.k==='open')T[p.k].push(T.cur.map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0));
+  T.cur=CHs();T.ph++;T.start=T.i;
+  if(T.ph>=PH.length){testEnd(true);return}
+  post('/api/label',{label:PH[T.ph].lab});
+}
+function testEnd(done){
+  const t=T;T=null;$('#cue').hidden=true;FIG.stop();$('#btest').disabled=false;
+  post('/api/record',{action:'stop'}).then(async r=>{loadRecs();if(!(done&&r&&r.name))return;
+    if(isArm(t.eff)){$('#tnote').textContent=`Saved as ${r.name} (${EFF[t.eff].name}; relaxed arm movement labelled “other”).`;armReport(r.name,t.eff==='armlight');return}
+    $('#tnote').textContent=`Saved as ${r.name} (${EFF[t.eff].name}; labelled rest / grip / release). The numbers use the last 2 s of each 3 s hold.`;
+    $('#tacc').textContent='Training the detector…';
+    const m=await trainFrom([r.name],false);
+    $('#tacc').textContent=m&&m.ic?`Intent check: ${icText(m.ic)}. Trained on two repeats of each move, tested on the third. The detector above the plot now uses this test.`:'The detector could not be trained from this test.'});
+  post('/api/label',{label:'rest'});
+  if(done&&!isArm(t.eff))showResults(t);
+}
+/* arm test: replay the current detector over the recording, exactly as live (100 ms, every 50 ms, re-zero applied) */
+function armCheck(rows,m){const B=blocksOf(rows),S=newIntent(),ev=[];
+  for(let i=IWIN+ILAG;i<rows.length;i+=10){const e=intentStep(S,m.im,ifeat(rowsAt(rows,i),m.off));if(e)ev.push({i,lab:e})}
+  const r={arm:[],rest:0,hold:{}};let a=0;
+  for(const b of B){const e=ev.filter(v=>v.i>=b.i0&&v.i<b.i1);
+    if(b.lab==='other'){r.arm.push({name:(ARM[a++]||['','arm move'])[1],ev:e})}
+    else if(b.lab==='rest')r.rest+=e.length;
+    else if(b.lab==='grip'||b.lab==='release')r.hold[b.lab]={caught:e.some(v=>v.lab===b.lab),wrong:e.filter(v=>v.lab!==b.lab).length}}
+  return r}
+let armName=null;
+async function armReport(name,light){const AN=light?'Light arm moves':'Arm moves';
+  $('#tsum').textContent=AN+': checking…';$('#tres').hidden=false;$('#tres .tw').hidden=true;$('#tarmw').hidden=true;$('#tacc').textContent='';
+  try{const res=await fetch('/recordings/'+encodeURIComponent(name));const r=armCheck(parseCSV(await res.text()),DM);
+    const bad=r.arm.filter(x=>x.ev.length),nf=bad.reduce((s,x)=>s+x.ev.length,0)+r.rest;
+    const hold=L=>{const h=r.hold[L];if(!h)return '';const what=(light?'Gentle ':'')+(L==='grip'?(light?'fist':'Fist'):(light?'open hand':'Open hand'))+' held while turning';
+      return `${what}: ${h.caught?'caught':'not caught'}, ${h.wrong?h.wrong+' wrong command'+(h.wrong>1?'s':'')+` (${L==='grip'?'open':'close'})`:'no wrong command'}.`};
+    const wrongHold=(r.hold.grip?r.hold.grip.wrong:0)+(r.hold.release?r.hold.release.wrong:0);
+    $('#tsum').textContent=nf+wrongHold?`${AN}: ${nf+wrongHold} glove command${nf+wrongHold>1?'s':''} that should not have happened.`:AN+': no false glove commands.';
+    $('#tacc').textContent=(bad.length?`With a relaxed hand: `+bad.map(x=>x.ev.map(v=>CMD[v.lab].toLowerCase()).join(' + ')+' while '+x.name).join('; ')+'.':'With a relaxed hand: no commands while '+r.arm.map(x=>x.name).join(', ')+'.')+
+      (r.rest?` ${r.rest} more in the pauses right after.`:'')+' '+hold('grip')+' '+hold('release');
+    armName=name;$('#tarmw').hidden=!(nf+wrongHold||light&&Object.values(r.hold).some(h=>!h.caught))}
+  catch(e){$('#tsum').textContent=AN+': could not check the recording.'}
+  $('#tres').scrollIntoView({behavior:'smooth',block:'start'})}
+$('#tarm').addEventListener('click',async()=>{if(!armName||!DM)return;if(DM.src.includes(armName)){$('#tacc').textContent+=' Already in the detector.';return}
+  const m=await trainFrom([armName],true);if(m){$('#tarmw').hidden=true;$('#tacc').textContent+=' Added: the detector now treats these arm moves as rest, and learns the fist and open hand held while turning. Run the test again to see if it helps.'}})
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const sdev=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)*(x-m))))};
+function showResults(t){
+  const R=[...Array(8).keys()].map(c=>{const rest=med(t.rest[c]),noise=Math.max(1,sdev(t.noise[c]));
+    const fist=avg(t.fist.map(h=>h[c]))-rest,open=avg(t.open.map(h=>h[c]))-rest,best=Math.max(Math.abs(fist),Math.abs(open)),snr=best/noise;
+    let v;
+    if(t.eff!=='full')v=best>=15&&snr>=10?['Clear change.','good']:best>=5&&snr>=3?['Faint change.','warn']:['No change.','bad'];
+    else if(best<50&&rest<50)v=['Almost no force reaches this sensor. A flat sensor reads nothing even under a tight band: tape a hard bump (coins, eraser, hot glue) on its circle.','bad'];
+    else if(t.max[c]>=3000)v=['Hits the top of the range. Loosen a little or use a smaller resistor.','warn'];
+    else if(best>=50&&snr>=10)v=['Good signal.','good'];
+    else if(best>=15&&snr>=3)v=['Weak. Add or raise the bump on its circle, or use a bigger resistor (47 kΩ).','warn'];
+    else v=['No response. Move it onto the fleshy part of the forearm.','bad'];
+    return {c,rest,noise,fist,open,v}});
+  const mx=Math.max(1,...R.map(r=>Math.max(Math.abs(r.fist),Math.abs(r.open))));
+  const cell=x=>`<div class="chg"><div class="barc"><i style="width:${(100*Math.abs(x)/mx).toFixed(1)}%"></i></div><span>${x>=0?'+':'−'}${Math.abs(Math.round(x))} mV</span></div>`;
+  $('#tbody').innerHTML=R.map(r=>`<tr><td><b>${r.c+1}</b></td><td class="n">${Math.round(r.rest)} mV</td><td>${cell(r.fist)}</td><td>${cell(r.open)}</td><td class="n">${r.noise.toFixed(1)} mV</td><td class="vd-${r.v[1]}">${r.v[0]}</td></tr>`).join('');
+  const good=R.filter(r=>r.v[1]==='good').length;
+  const top=k=>R.filter(r=>r[k]>=50).sort((a,b)=>b[k]-a[k]).slice(0,3).map(r=>'ch'+(r.c+1));
+  const f=top('fist'),o=top('open');
+  $('#tsum').textContent=(t.eff==='full'?`${good} of 8 sensors give a good signal`:`${good} of 8 sensors show a clear change at ${EFF[t.eff].name}`)+(f.length?`. Fist shows most on ${f.join(', ')}`:'')+(o.length?`; open hand on ${o.join(', ')}`:'')+'.';
+  $('#tres .tw').hidden=false;$('#tarmw').hidden=true;$('#tres').hidden=false;$('#tres').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#btest').addEventListener('click',testStart);
+$('#tstop').addEventListener('click',()=>{testEnd(false);$('#tmsg').textContent='Test stopped.'});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&T){testEnd(false);$('#tmsg').textContent='Test stopped.'}});
+
+/* detector: LDA (shrinkage 0.1) on 200 ms window means. Trained per wearing: a model does not carry over
+   to the next time the band is put on. Offline on the 6 Dec recordings: 99-100% within one wearing,
+   20-40% on another wearing, about 80% on another wearing after re-zeroing on a relaxed hand. */
+const WIN=40,HOP=20,LABS=['rest','grip','release'],DNAME={rest:'Rest',grip:'Fist',release:'Open hand'},DCLS={rest:'',grip:'fist',release:'open'},CMD={grip:'Close',release:'Open'};
+let DM=null,DP=null,dShown='',dOff=false,dD2=[],DI=null,DCMD=null,dLog=[],dPop=0,dPopShown=0;
+const pct=x=>Math.round(100*x)+'%';
+const cvText=cv=>LABS.filter(L=>cv.conf[L]).map(L=>`${DNAME[L].toLowerCase()} ${cv.conf[L][0]}/${cv.conf[L][1]}`).join(', ');
+function parseCSV(text){const rows=[];for(const l of text.split('\n')){if(!l||l[0]==='#'||l[0]==='t')continue;const a=l.split(',');if(a.length<11)continue;rows.push([a[2],a.slice(3,11).map(Number)])}return rows}
+/* Label blocks, each with its repeat number (a rest block belongs to the move before it, so a check can hold
+   out whole repeats) and, for a move, its muscle onset: the first 50 ms that leaves the 0.5 s before the
+   prompt by 6 sd on any channel. */
+function blocksOf(rows){const B=[];let g=0,r=0,rep=-1;
+  for(let i=0;i<rows.length;i++)if(!i||rows[i][0]!==rows[i-1][0]){const lab=rows[i][0];if(lab==='grip')rep=g++;else if(lab==='release')rep=r++;B.push({lab,i0:i,i1:rows.length,rep:B.length?rep:-1})}
+  B.forEach((b,j)=>{if(j+1<B.length)b.i1=B[j+1].i0});
+  for(const b of B){if((b.lab!=='grip'&&b.lab!=='release')||b.i0<100)continue;
+    const pre=rows.slice(b.i0-100,b.i0).map(r=>r[1]),mu=[],sd=[];
+    for(let c=0;c<8;c++){mu[c]=pre.reduce((a,v)=>a+v[c],0)/100;sd[c]=Math.max(3,Math.sqrt(pre.reduce((a,v)=>a+(v[c]-mu[c])**2,0)/100))}
+    for(let i=b.i0;i<b.i1-10&&b.on===undefined;i++)for(let c=0;c<8;c++){let s=0;for(let k=i;k<i+10;k++)s+=rows[k][1][c];if(Math.abs(s/10-mu[c])/sd[c]>6){b.on=i;break}}}
+  return B}
+/* Windows for training. A move is learned from 0.1 s after its muscle onset, so the detector knows how each
+   movement STARTS, not only how it ends: on 6 Dec, the start of a fist looked like an open hand (ch6 rises
+   first) to a detector trained on finished positions. Rest skips 1 s after its prompt; the first block
+   skips 3 s (get ready). */
+const ONSET_LEAD=20;
+function windowsOf(rows,src,armRest){const out=[];
+  blocksOf(rows).forEach((b,j)=>{const lab=armRest&&b.lab==='other'?'rest':b.lab;if(!LABS.includes(lab))return;
+    const s0=j===0?b.i0+3*FS:lab!==b.lab?b.i0+20:b.lab==='rest'||b.on===undefined?b.i0+FS:b.on+ONSET_LEAD;
+    for(let i=s0;i+WIN<=b.i1;i+=HOP){const x=new Array(8).fill(0);for(let k=i;k<i+WIN;k++)for(let c=0;c<8;c++)x[c]+=rows[k][1][c];
+      out.push({lab,x:x.map(v=>Math.round(v/WIN*10)/10),fold:b.rep>=0?src+':'+b.rep:''})}});
+  return out}
+/* Intent: one event per attempt. Decide every 50 ms on the last 100 ms; fire when a move leads for 100 ms,
+   then wait for 300 ms of rest before the next. The glove keeps the last command: a weak hand can't hold a
+   squeeze, so relaxing must not open it; only an attempt to open does.
+   Replayed on the 6 Dec recordings (held-out repeats): 18/18 attempts, 0 wrong, 0 at rest,
+   0.27-0.45 s after the muscles start. */
+/* The intent detector reads how hard each sensor is pressed (last 100 ms) and how fast that is changing (against
+   the 100 ms from 200 ms earlier). The change shows an attempt starting, before the hand gets there.
+   Close fires on the first update; Open needs 2 updates (100 ms) at 80% or more, because turning the palm looks
+   like an open hand to the band (and a false Open drops what the glove holds).
+   Replayed on 5 full tests (held-out repeats), 6 Dec: 30/30 attempts, 0 wrong, 0 at rest, Close 0.30 -> 0.20 s and
+   Open 0.55 -> 0.33 s after the muscles start (the hand is 90% open at about 0.47 s). False commands on 4 arm-moves
+   replays 12 -> 14 (at 90% instead of 80%: Open 0.39 s, 11 false). */
+const IWIN=20,ILAG=40,OPEN_RUN=2,OPEN_P=.8,ZERO8=new Array(8).fill(0);
+/* at(c,k): channel c, k samples before now. off: re-zero offsets (levels only) */
+function ifeat(at,off){const x=[],d=[];for(let c=0;c<8;c++){let s=0,p=0;for(let k=0;k<IWIN;k++){s+=at(c,k);p+=at(c,k+ILAG)}x.push(s/IWIN-off[c]);d.push((s-p)/IWIN)}return x.concat(d)}
+const rowsAt=(rows,i)=>(c,k)=>rows[i-1-k][1][c];
+/* intent training samples: every 50 ms over the same stretches windowsOf uses */
+function iwindowsOf(rows,src,armRest){const out=[];
+  blocksOf(rows).forEach((b,j)=>{const lab=armRest&&b.lab==='other'?'rest':b.lab;if(!LABS.includes(lab))return;
+    const s0=j===0?b.i0+3*FS:lab!==b.lab?b.i0+20:b.lab==='rest'||b.on===undefined?b.i0+FS:b.on+ONSET_LEAD;
+    for(let i=Math.max(s0+IWIN,IWIN+ILAG);i<=b.i1;i+=10)out.push({lab,x:ifeat(rowsAt(rows,i),ZERO8).map(v=>Math.round(v*10)/10),fold:b.rep>=0?src+':'+b.rep:''})});
+  return out}
+const newIntent=()=>({P:null,armed:true,quiet:0,cand:null,run:0,last:null});
+/* Quick changes (a switch on the page): rest wait 150 ms, and Close <-> Open may switch without rest. Replayed on the
+   6-7 Dec recordings: 16 -> 26 false or wrong commands in total (none of those recordings has quick changes). */
+let QUICK=false;try{QUICK=localStorage.getItem('fmg.quick')==='1'}catch(e){}
+/* Pause during arm moves (a switch, on by default): when the reading is far from every trained position (squared
+   Mahalanobis distance over twice the 99th percentile of the training samples), no command, and it does not count
+   as rest. Turning the palm makes patterns like that. Replayed on 5 arm-moves runs with detectors not trained on
+   them, 7 Dec: false commands 24 -> 14, wrong 7 -> 4, but attempts held while turning missed 2 -> 5 of 10;
+   full and light tests unchanged (35/36). */
+let GATE=true;try{GATE=localStorage.getItem('fmg.gate')!=='0'}catch(e){}
+const GATE_K=2;
+function dist2(m,x){return Math.min(...m.labs.map(L=>{const d=x.map((v,c)=>v-m.mu[L][c]);return d.reduce((a,di,i)=>a+di*m.Ci[i].reduce((q,v,j)=>q+v*d[j],0),0)}))}
+/* intent model: LDA plus the distance limit for the pause */
+function imodel(IW){const m=lda(IW);if(!m)return null;const a=IW.map(w=>dist2(m,w.x)).sort((x,y)=>x-y);return {labs:m.labs,w:m.w,b:m.b,mu:m.mu,Ci:m.Ci,T:a[Math.floor(.99*(a.length-1))]}}
+function intentStep(S,m,x){S.gated=!!(GATE&&m.T&&dist2(m,x)>GATE_K*m.T);if(S.gated){S.cand=null;S.run=0;S.P=null;return null}
+  const p=probs(m,x);S.P=S.P&&S.P.length===p.length?S.P.map((v,i)=>.6*v+.4*p[i]):p;
+  const k=S.P.indexOf(Math.max(...S.P)),L=m.labs[k];
+  if(L==='rest'){if(++S.quiet>=(QUICK?3:6))S.armed=true;S.cand=null;S.run=0;return null}
+  S.quiet=0;const ok=L!=='release'||S.P[k]>=OPEN_P;if(L!==S.cand){S.cand=L;S.run=ok?1:0}else if(ok)S.run++;
+  if((S.armed||QUICK&&S.last&&L!==S.last)&&S.run>=(L==='release'?OPEN_RUN:1)){S.armed=false;S.last=L;return L}
+  return null}
+function intentCheck(rows,src,W,r){const B=blocksOf(rows);
+  const reps=[...new Set(B.filter(b=>b.lab==='grip'||b.lab==='release').map(b=>b.rep))];if(reps.length<2)return r;
+  for(const k of reps){const m=imodel(W.filter(w=>w.fold!==src+':'+k));if(!m)continue;const S=newIntent(),ev=[];
+    for(let i=IWIN+ILAG;i<rows.length;i+=10){const e=intentStep(S,m,ifeat(rowsAt(rows,i),ZERO8));if(e)ev.push({i,lab:e})}
+    for(const b of B){if(b.rep!==k||!LABS.includes(b.lab))continue;const e=ev.filter(v=>v.i>=b.i0&&v.i<b.i1);
+      if(b.lab==='rest'){r.rest+=e.length;continue}
+      r.moves++;const g=e.filter(v=>v.lab===b.lab);r.wrong+=e.length-g.length;if(g.length){r.hit++;if(b.on!==undefined)r.lat.push((g[0].i-b.on)/FS)}}}
+  return r}
+const icText=ic=>`${ic.hit} of ${ic.moves} attempts caught, ${ic.wrong} wrong, ${ic.rest} false while resting`+(ic.lat!==null?`; median ${ic.lat.toFixed(2)} s after the muscles start`:'');
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...r.map((_,j)=>i===j?1:0)]);
+  for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];
+    const d=M[i][i];if(!d)return null;for(let k=0;k<2*n;k++)M[i][k]/=d;
+    for(let r=0;r<n;r++)if(r!==i){const f=M[r][i];if(f)for(let k=0;k<2*n;k++)M[r][k]-=f*M[i][k]}}
+  return M.map(r=>r.slice(n))}
+function lda(W){const D=W.length?W[0].x.length:8,labs=LABS.filter(L=>W.some(w=>w.lab===L));if(labs.length<2||!labs.includes('rest'))return null;
+  const mu={};for(const L of labs){const ws=W.filter(w=>w.lab===L);mu[L]=W[0].x.map((_,c)=>ws.reduce((a,w)=>a+w.x[c],0)/ws.length)}
+  const C=Array.from({length:D},()=>new Array(D).fill(0));
+  for(const w of W){const d=w.x.map((v,c)=>v-mu[w.lab][c]);for(let i=0;i<D;i++)for(let j=0;j<D;j++)C[i][j]+=d[i]*d[j]}
+  let tr=0;for(let i=0;i<D;i++){for(let j=0;j<D;j++)C[i][j]/=W.length;tr+=C[i][i]/D}
+  if(!(tr>0))return null;
+  for(let i=0;i<D;i++)for(let j=0;j<D;j++)C[i][j]=.9*C[i][j]+(i===j?.1*tr:0);
+  const Ci=inv(C);if(!Ci)return null;
+  const w={},b={};for(const L of labs){w[L]=Ci.map(row=>row.reduce((a,v,j)=>a+v*mu[L][j],0));b[L]=-.5*w[L].reduce((a,v,i)=>a+v*mu[L][i],0)}
+  return {labs,mu,w,b,Ci}}
+function probs(m,x){const s=m.labs.map(L=>m.w[L].reduce((a,v,i)=>a+v*x[i],m.b[L]));const mx=Math.max(...s);const e=s.map(v=>Math.exp(v-mx));const z=e.reduce((a,v)=>a+v,0);return e.map(v=>v/z)}
+const predict=(m,x)=>{const p=probs(m,x);return m.labs[p.indexOf(Math.max(...p))]};
+function crossCheck(W){const folds=[...new Set(W.map(w=>w.fold).filter(Boolean))];if(folds.length<2)return null;
+  const conf={};let hit=0,tot=0;
+  for(const f of folds){const m=lda(W.filter(w=>w.fold!==f));if(!m)continue;
+    for(const w of W.filter(w=>w.fold===f)){const ok=predict(m,w.x)===w.lab;(conf[w.lab]=conf[w.lab]||[0,0])[1]++;if(ok){conf[w.lab][0]++;hit++}tot++}}
+  return tot?{acc:hit/tot,conf}:null}
+async function trainFrom(names,add){
+  $('#dmsg').textContent='Training…';
+  try{let W=add&&DM?DM.W.slice():[],IW=add&&DM&&DM.IW?DM.IW.slice():[];const rowsBy={};
+    for(const n of names){const res=await fetch('/recordings/'+encodeURIComponent(n));if(!res.ok)throw new Error(n+' not found');const txt=await res.text();rowsBy[n]=parseCSV(txt);const ar=/^# note: signal test, ((light )?arm moves|light in arm positions)/m.test(txt);W=W.concat(windowsOf(rowsBy[n],n,ar));IW=IW.concat(iwindowsOf(rowsBy[n],n,ar))}
+    const m=lda(W),im=imodel(IW);if(!m||!im)throw new Error('it needs rest plus fist or open hand in the recording');
+    let ic={hit:0,moves:0,wrong:0,rest:0,lat:[]};for(const n of names)ic=intentCheck(rowsBy[n],n,IW,ic);
+    ic.lat.sort((a,b)=>a-b);ic.lat=ic.lat.length?ic.lat[ic.lat.length>>1]:null;if(!ic.moves)ic=add&&DM&&DM.ic?DM.ic:null;
+    DM={...m,W,IW,im,src:[...new Set(W.map(w=>w.fold.split(':')[0]).filter(Boolean))],n:Object.fromEntries(m.labs.map(L=>[L,W.filter(w=>w.lab===L).length])),cv:crossCheck(W),ic,at:Date.now(),off:new Array(8).fill(0)};
+    DP=null;DI=newIntent();DCMD=null;dLog=[];dD2=[];dShown='';saveDM();showDM();$('#dmsg').textContent='';return DM}
+  catch(e){$('#dmsg').textContent='Could not train: '+e.message;return null}}
+function saveDM(){try{DM?localStorage.setItem('fmg.detector',JSON.stringify(DM)):localStorage.removeItem('fmg.detector')}catch(e){}}
+function showDM(){
+  if(!DM){$('#dinfo').textContent='Not trained.';$('#dprobs').hidden=true;dShown='';return}
+  const t=new Date(DM.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  $('#dinfo').textContent=`Trained at ${t} on ${DM.src.map(s=>s.replace('.csv','')).join(' + ')}: `+DM.labs.map(L=>`${DM.n[L]} ${DNAME[L].toLowerCase()} windows`).join(', ')+'.'+
+    (DM.ic?` Intent check on held-out repeats: ${icText(DM.ic)}.`:'')+(DM.cv?` Position check: ${pct(DM.cv.acc)} of windows right.`:'')+(DM.off.some(v=>v)?' Re-zeroed.':'');
+  $('#dprobs').innerHTML=DM.labs.map((L,i)=>`<span>${DNAME[L]}</span><div class="barc"><i id="dp${i}"></i>${L==='release'?`<b style="left:${OPEN_P*100}%" title="Open fires when the bar stays past this line for 100 ms"></b>`:''}</div><span class="p" id="dq${i}">–</span>`).join('');
+  $('#dprobs').hidden=false;dShown=''}
+function detect(){if(!DM||!DM.im||count<IWIN+ILAG)return;
+  const raw=[0,1,2,3,4,5,6,7].map(c=>{let s=0;for(let k=0;k<WIN;k++)s+=get(c,k);return s/WIN});
+  dOff=Math.max(...raw)<Math.max(30,.15*Math.max(...DM.mu.rest));  // every sensor far below its trained rest level
+  const x=raw.map((v,c)=>v-DM.off[c]);
+  /* "band moved" check: squared Mahalanobis distance to the nearest trained class, median over 3 s.
+     6 Dec recordings: same wearing ~5-13 (median), another wearing 127 and up. */
+  if(DM.Ci){dD2.push(Math.min(...DM.labs.map(L=>{const d=x.map((v,c)=>v-DM.mu[L][c]);return d.reduce((a,di,i)=>a+di*DM.Ci[i].reduce((q,v,j)=>q+v*d[j],0),0)})));if(dD2.length>60)dD2.shift()}
+  if(!DI)DI=newIntent();
+  const e=dOff?null:intentStep(DI,DM.im,ifeat(get,DM.off));DP=DI.P||(DI.gated?DM.im.labs.map(()=>0):null);
+  if(e){DCMD=e;dPop++;dLog.unshift({lab:e,t:new Date()});dLog.length=Math.min(dLog.length,5);post('/api/intent',{cmd:e})}}
+function drawDet(){const el=$('#dstate');
+  let text,cls;
+  if(!DM){text='No detector yet. Run the signal test: it trains one when it finishes.';cls='state off'}
+  else if(T){text='Signal test running. The detector is paused.';cls='state off'}
+  else if(!st||!st.connected||count<WIN){text='Waiting for data…';cls='state off'}
+  else if(dOff){text='No contact: the band is off or not touching the arm.';cls='state off'}
+  else if(!DP){text='Waiting for data…';cls='state off'}
+  else{text=DCMD?CMD[DCMD]:'Waiting for an attempt';cls='state '+(DCMD?DCLS[DCMD]:'wait');
+    DP.forEach((v,j)=>{$('#dp'+j).style.width=(100*v).toFixed(0)+'%';$('#dq'+j).textContent=pct(v)})}
+  const key=text+cls+dPop;
+  if(dShown!==key){if(cls.startsWith('state off'))el.textContent=text;else{el.innerHTML='<small>Glove command</small>';el.append(text)}
+    el.className=cls;if(dPop!==dPopShown&&DCMD){void el.offsetWidth;el.classList.add('pop')}dPopShown=dPop;dShown=key;
+    $('#dlog').textContent=dLog.length?'Intent events: '+dLog.map(d=>`${CMD[d.lab].toLowerCase()} at ${d.t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`).join(', '):''}
+  $('#dlog').hidden=!DM||!!T||dOff||!dLog.length;
+  $('#dprobs').hidden=!DM||!!T||dOff;
+  $('#dgate').hidden=!DM||!!T||dOff||!DI||!DI.gated;
+  $('#dhint').hidden=!DM||!!T||dOff||!DI||DI.armed||DI.gated;
+  $('#dhint').textContent=QUICK?'To repeat the same command, relax your hand for a moment. Switching to the other command works straight away.':'Relax your hand for a moment: after a command, the next one waits until the detector sees rest (or turn on Quick changes).';
+  $('#dwarn').hidden=!DM||!!T||dOff||dD2.length<60||[...dD2].sort((a,b)=>a-b)[30]<100}
+$('#dtrain').addEventListener('click',()=>{const n=$('#dsrc').value;if(n)trainFrom([n],false)});
+$('#dadd').addEventListener('click',()=>{const n=$('#dsrc').value;if(!n)return;if(DM&&DM.src.includes(n)){$('#dmsg').textContent='That recording is already in the detector.';return}trainFrom([n],true)});
+$('#dzero').addEventListener('click',()=>{if(!DM||count<FS){$('#dmsg').textContent=DM?'Not enough data yet.':'Train the detector first.';return}
+  DM.off=[0,1,2,3,4,5,6,7].map(c=>{let s=0;for(let k=0;k<FS;k++)s+=get(c,k);return s/FS-DM.mu.rest[c]});DP=null;DI=newIntent();dD2=[];saveDM();showDM();
+  $('#dmsg').textContent='Zeroed on the last second. That second now counts as rest.'});
+/* sensors with no pressure: 0 mV for the last 5 s while others read something. An FSR402 reads exactly 0 until it is
+   pressed (7 Dec: 4 of 8 read 0 through a whole calibration although the band was on). */
+setInterval(()=>{const n=Math.min(count,5*FS);let txt='';
+  if(n>=FS&&st&&st.connected){const mx=[0,1,2,3,4,5,6,7].map(c=>{let m=0;for(let k=0;k<n;k++)m=Math.max(m,get(c,k));return m});
+    const z=mx.map((v,c)=>v===0?'ch'+(c+1):null).filter(Boolean);
+    if(z.length&&z.length<8)txt=`${z.join(', ')}: 0 mV, no pressure on ${z.length>1?'these sensors':'this sensor'}. An FSR reads 0 until something presses it, so ${z.length>1?'they give':'it gives'} the detector nothing. Put a hard bump (coin, hot glue) behind ${z.length>1?'each one':'it'}, or tighten the band there, until it reads above 0 with your hand relaxed.`}
+  $('#zwarn').textContent=txt;$('#zwarn').hidden=!txt},1000);
+$('#dquick').checked=QUICK;
+$('#dgatec').checked=GATE;
+$('#dgatec').addEventListener('change',e=>{GATE=e.target.checked;try{localStorage.setItem('fmg.gate',GATE?'1':'0')}catch(_){}})
+$('#dquick').addEventListener('change',e=>{QUICK=e.target.checked;try{localStorage.setItem('fmg.quick',QUICK?'1':'0')}catch(_){}})
+$('#dclear').addEventListener('click',()=>{DM=null;DP=null;DI=null;DCMD=null;dLog=[];saveDM();showDM();$('#dmsg').textContent=''});
+try{const j=JSON.parse(localStorage.getItem('fmg.detector')||'null');if(j&&j.w&&j.W&&j.im){DM=j;showDM();$('#dmsg').textContent='Restored the last detector. If the band has been off since, train again.'}else if(j)$('#dmsg').textContent='The detector was updated: run the Full test to train it again.'}catch(e){}
+
+/* stream */
+const es=new EventSource('/stream');
+es.onmessage=e=>{const m=JSON.parse(e.data);
+  for(const r of m.s){for(let c=0;c<8;c++)buf[c][head]=r[c+1];head=(head+1)%NB;count=Math.min(NB,count+1);if(r[sel+1]>peak)peak=r[sel+1];if(T)testSample(r)}
+  if(m.s.length&&!T)detect();
+  st=m.st;if(T&&!st.connected){testEnd(false);$('#tmsg').textContent='Test stopped: the board disconnected.'}if(m.s.length)dirty=true;ui()};
+es.onerror=()=>setConn(false,'Web server not reachable. Is the FMG bridge on the RDK running?');
+
+/* controls */
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>({}));
+$('#bzero').addEventListener('click',()=>{const n=Math.min(count,FS);let s=0;for(let k=0;k<n;k++)s+=get(sel,k);zero=n?s/n:null;dirty=true;ui(true)});
+$('#bpeak').addEventListener('click',()=>{peak=0;ui(true)});
+$('#bmeasure').addEventListener('click',()=>{$('#lworst').textContent='measuring…';post('/api/cmd',{c:'s'})});
+const setLabel=l=>post('/api/label',{label:l});
+$$('[data-label]').forEach(b=>b.addEventListener('click',()=>setLabel(b.dataset.label)));
+function loadRecs(){fetch('/api/recordings').then(r=>r.json()).then(list=>{const ul=$('#recs');ul.replaceChildren(...list.map(f=>{const li=document.createElement('li');const a=document.createElement('a');a.href='/recordings/'+encodeURIComponent(f.name);a.textContent=f.name;a.download=f.name;const s=document.createElement('span');s.className='val';s.textContent=f.kb+' KB';li.append(a,s);return li}));
+  const sel=$('#dsrc'),keep=sel.value;sel.replaceChildren(...list.map(f=>{const o=document.createElement('option');o.value=f.name;o.textContent=f.name.replace('.csv','')+(f.note?' · '+f.note:'');return o}));
+  if(list.some(f=>f.name===keep))sel.value=keep}).catch(()=>{})}
+const toggleRec=()=>post('/api/record',{action:st&&st.rec?'stop':'start'}).then(loadRecs);
+$('#brec').addEventListener('click',toggleRec);
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;const L={'1':'rest','2':'grip','3':'release','4':'other'}[e.key];if(L){setLabel(L)}else if(e.key==='r'||e.key==='R'){toggleRec()}});
+/* demo figure: a small 3D right arm on a table that does the prompt's move, in time, so the tester can copy it.
+   Hand-rolled (capsules for bones, painter's order), no library: the page works offline. */
+const FIG=(()=>{
+  const cv=$('#cuefig'),RM=matchMedia('(prefers-reduced-motion: reduce)');
+  const add=(...v)=>v.reduce((a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]),mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
+    cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+    nrm=a=>mul(a,1/Math.hypot(...a)),D=Math.PI/180;
+  const rot=(v,k,t)=>{const c=Math.cos(t),s=Math.sin(t);return add(mul(v,c),mul(cross(k,v),s),mul(k,dot(k,v)*(1-c)))};
+  const Z=[0,0,1],S=[-.55,.95,0],UA=nrm([.3,-.95,0]);
+  /* pose: lift = whole arm up at the shoulder, elbow = forearm up, pron = palm turn (0 down, 90 thumb up, 180 up),
+     wrist = bend (+ toward the palm), curl 0..1 = fist, ext 0..1 = fingers stretched, spread 0..1, eff = muscle effort */
+  const base={lift:0,elbow:0,pron:90,wrist:0,curl:.2,ext:0,spread:.25,eff:0};
+  const sn=(t,p)=>Math.sin(2*Math.PI*t/p),wave=(t,p)=>(1-Math.cos(2*Math.PI*t/p))/2;
+  const FIST={curl:1,ext:0,spread:0,eff:1},OPEN={curl:0,ext:1,spread:1,eff:1};
+  const A={rest:()=>({}),fist:()=>FIST,open:()=>OPEN,
+    lightf:()=>({curl:.55,eff:.4}),lighto:()=>({curl:0,ext:.4,spread:.55,eff:.4}),
+    stillr:()=>({pron:0,curl:.06}),stillf:()=>({pron:0,curl:.06,eff:1}),stillo:()=>({pron:0,curl:.03,ext:.1,eff:1}),
+    turn:t=>({pron:90+90*sn(t,2.4)}),wrist:t=>({pron:0,wrist:35*sn(t,2)}),lift:t=>({lift:35*wave(t,2.6)}),elbow:t=>({elbow:65*wave(t,2.6)}),
+    fistturn:t=>({...FIST,pron:90+90*sn(t,2.4)}),openturn:t=>({...OPEN,pron:90+90*sn(t,2.4)}),
+    pd:()=>({pron:0}),pdf:()=>({pron:0,curl:.55,eff:.4}),pdo:()=>({pron:0,curl:0,ext:.4,spread:.55,eff:.4}),
+    pu:()=>({pron:180}),puf:()=>({pron:180,curl:.55,eff:.4}),puo:()=>({pron:180,curl:0,ext:.4,spread:.55,eff:.4}),
+    up:()=>({elbow:65}),upf:()=>({elbow:65,curl:.55,eff:.4}),upo:()=>({elbow:65,curl:0,ext:.4,spread:.55,eff:.4}),
+    lightfturn:t=>({curl:.55,eff:.4,pron:90+90*sn(t,2.4)}),lightoturn:t=>({curl:0,ext:.4,spread:.55,eff:.4,pron:90+90*sn(t,2.4)})};
+  let P={...base},anim='rest',t0=0,last=0,on=false,ph=-1,fit=null,keys=Object.keys(A);  // keys: the moves to frame
+  const yaw=-30*D,pitch=34*D,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const view=p=>{const x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy;return [x,p[1]*cp-z*sp,p[1]*sp+z*cp]};
+  function build(P,press){
+    const F=(P.lift+P.elbow)*D,E=add(S,rot(UA,Z,P.lift*D)),a=rot([1,0,0],Z,F);
+    const n=rot(rot([0,-1,0],Z,F),a,P.pron*D),v=rot([0,0,-1],a,P.pron*D),W=add(E,mul(a,1.05));
+    const u=rot(a,v,P.wrist*D),w=rot(n,v,P.wrist*D),H=(uu,vv,ww=0)=>add(W,mul(u,uu),mul(v,vv),mul(w,ww));
+    const arm=[],it=[],top=[];const cap=(to,p0,p1,r0,r1,col)=>to.push({k:'c',p0,p1,r0,r1:r1??r0,col});
+    cap(arm,S,E,.13,.115);cap(arm,E,W,.115,.075);cap(arm,add(E,mul(a,.32)),add(E,mul(a,.6)),.124,.104,'band');
+    for(let k=0;k<8;k++){const d=rot(n,a,k*Math.PI/4+Math.PI/8);arm.push({k:'d',p:add(E,mul(a,.46),mul(d,.118)),d})}
+    /* fingers: knuckle u, v, segment lengths, radius, spread swing, spread base */
+    const fl=[[.44,.13,[.2,.12,.09],.036,.22,.06],[.46,.045,[.22,.14,.1],.037,.06,0],[.44,-.045,[.21,.13,.09],.035,-.08,-.04],[.39,-.125,[.16,.1,.08],.031,-.24,-.1]];
+    const kn=fl.map(([ku,kv,ls,r,sw,sb])=>{const b=H(ku,kv);cap(it,H(0,kv*.5),b,.05,.045);
+      const sg=sb+sw*P.spread*.9,d0=add(mul(u,Math.cos(sg)),mul(v,Math.sin(sg))),ang=[85*P.curl-22*P.ext,100*P.curl,65*P.curl];let p=b,al=0;
+      ls.forEach((l,j)=>{al+=ang[j]*D;const q=add(p,mul(add(mul(d0,Math.cos(al)),mul(w,Math.sin(al))),l));cap(it,p,q,r*(1-.08*j));p=q});return b});
+    const tb=H(.07,.09);let tp=tb,dd=nrm(add(mul(u,.55+.1*P.curl),mul(v,.8-.9*P.curl+.3*P.ext),mul(w,.2+.6*P.curl)));
+    [.17,.12,.1].forEach((l,j)=>{const q=add(tp,mul(dd,l));cap(it,tp,q,.045-.006*j);tp=q;dd=nrm(add(dd,mul(add(mul(w,.6),mul(v,-.35)),P.curl*.9)))});
+    const pf=view(w)[2]>0,po=pf?.05:-.05;  // the palm or the back of the hand, on the side that faces us
+    it.push({k:'p',pts:[H(0,.085,po),H(0,-.08,po),add(kn[3],mul(w,po)),add(kn[2],mul(w,po)),add(kn[1],mul(w,po)),add(kn[0],mul(w,po)),add(tb,mul(w,po))],palm:pf});
+    /* fingers still: the other hand lies across the fingers and holds them down */
+    if(press){[.5,.6,.7,.8].forEach(uu=>cap(top,H(uu,-.24,-.09),H(uu,.3,-.09),.042,.042,'other'));cap(top,H(.65,.34,-.1),H(.65,.66,-.12),.1,.1,'other')}
+    return {arm,it,top}}
+  const pts=o=>o.k==='c'?[o.p0,o.p1]:o.k==='d'?[o.p]:o.pts;
+  function fitAll(Wc,Hc){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(const k of keys)for(let t=0;t<2.7;t+=.15){const B=build({...base,...A[k](t)},k.startsWith('still'));
+      for(const o of [...B.arm.slice(1),...B.it,...B.top])for(const p of pts(o)){const q=view(p),s=4/(4-q[2]);x0=Math.min(x0,q[0]*s);x1=Math.max(x1,q[0]*s);y0=Math.min(y0,q[1]*s);y1=Math.max(y1,q[1]*s)}}
+    const m=.12,K=Math.min(Wc/(x1-x0+2*m),Hc/(y1-y0+2*m));return {K,ox:(Wc-(x1-x0)*K)/2-x0*K,oy:(Hc-(y1-y0)*K)/2+y1*K,Wc,Hc}}
+  function draw(){if(!cv)return;
+    const dpr=window.devicePixelRatio||1,Wc=cv.clientWidth||238,Hc=cv.clientHeight||158;
+    if(cv.width!==Math.round(Wc*dpr)||cv.height!==Math.round(Hc*dpr)){cv.width=Math.round(Wc*dpr);cv.height=Math.round(Hc*dpr)}
+    if(!fit||fit.Wc!==Wc||fit.Hc!==Hc)fit=fitAll(Wc,Hc);
+    const g=cv.getContext('2d'),{K,ox,oy}=fit;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,Wc,Hc);
+    const pr=p=>{const q=view(p),s=4/(4-q[2]);return [ox+q[0]*K*s,oy-q[1]*K*s,q[2],s]};
+    const poly=q=>{g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()};
+    poly([[-1.2,-.14,-.9],[2.4,-.14,-.9],[2.4,-.14,.8],[-1.2,-.14,.8]].map(pr));g.fillStyle='#eceae4';g.fill();
+    const B=build(P,anim.startsWith('still'));
+    const col=(z,c)=>{if(c==='band')return '#121211';if(c==='other')return '#cfc8bb';const k=Math.max(0,Math.min(1,(z+.6)/1.4));return `rgb(${222+28*k|0},${214+28*k|0},${200+28*k|0})`};
+    const pulse=P.eff*(RM.matches?1:.75+.25*Math.sin(performance.now()/90));
+    const all=[...B.arm,...B.it,...B.top];
+    for(const o of all){const q=pts(o).map(pr);o.q=q;o.z=q.reduce((s,p)=>s+p[2],0)/q.length;if(o.k==='d')o.vis=view(o.d)[2]}
+    B.it.sort((x,y)=>x.z-y.z);
+    g.lineJoin='round';g.strokeStyle='#121211';g.lineWidth=1.3;
+    for(const o of [...B.arm,...B.it,...B.top]){
+      if(o.k==='c'){const [[x0,y0,,s0],[x1,y1,,s1]]=o.q,r0=o.r0*K*s0,r1=o.r1*K*s1,dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1e-6,nx=-dy/l,ny=dx/l,an=Math.atan2(ny,nx);
+        g.beginPath();g.moveTo(x0+nx*r0,y0+ny*r0);g.lineTo(x1+nx*r1,y1+ny*r1);g.arc(x1,y1,r1,an,an+Math.PI,true);g.lineTo(x0-nx*r0,y0-ny*r0);g.arc(x0,y0,r0,an+Math.PI,an,true);g.closePath();
+        g.fillStyle=col(o.z,o.col);g.fill();g.stroke()}
+      else if(o.k==='d'){if(o.vis<.1)continue;const r=(.02+.012*pulse)*K*o.q[0][3];
+        g.beginPath();g.ellipse(o.q[0][0],o.q[0][1],r,r*Math.max(.35,o.vis),0,0,7);g.fillStyle=P.eff>.05?'#ffe600':'#8a8a84';g.fill()}
+      else{poly(o.q);g.fillStyle=o.palm?'#eab49a':col(o.z);g.fill();g.stroke()}}}  // palm side pink, so a palm turn shows
+  function frame(now){if(!on)return;
+    if(T&&T.ph!==ph){ph=T.ph;anim=(PH[ph]&&PH[ph].a)||'rest';t0=now}
+    const t=RM.matches?.6:(now-t0)/1000,tg={...base,...A[anim](t)},k=RM.matches?1:1-Math.exp(-(now-(last||now))/1000*12);last=now;
+    for(const q in base)P[q]+=(tg[q]-P[q])*k;
+    draw();requestAnimationFrame(frame)}
+  return {start(){if(on)return;on=true;ph=-1;last=0;P={...base};keys=PH.length?[...new Set(PH.map(p=>p.a||'rest'))]:Object.keys(A);fit=null;requestAnimationFrame(frame)},stop(){on=false},
+    show(a,t){if(!keys.includes(a)){keys=Object.keys(A);fit=null}anim=a;P={...base,...A[a](t||0)};draw()}}})();
+window.FIG=FIG;  // for checks from the console
+setEff('full');loadRecs();select(0);requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
