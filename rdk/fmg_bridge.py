@@ -6,7 +6,8 @@ falls back to BLE (FMG-Band, bleak). Frame format: docs/PROTOCOL.md in
 ddc2026-fmg (AA 55 seq ch1..ch8 crc8).
 
 Serves the FMG detector page (fmg_live.html: LDA calibration + intent
-recognition in the browser) at /live, with the same SSE /stream and
+recognition in the browser) at /live, and the dev page (fmg_dev.html: every
+test, recordings, link stats, detector switches) at /dev, with the same SSE /stream and
 recording API as the vendor fmg_live.py — the page POSTs each glove
 command back to /api/intent, same origin.
 
@@ -388,7 +389,7 @@ PAGE = r"""<!doctype html>
 <body>
 <main>
   <h1>FMG 桥接 <span class="badge" id="conn">…</span></h1>
-  <div class="sub">RDK X5 · 臂环 → 意图 → 执行端 · <a href="/live" style="color:#1565c0">检测/校准页 ↗</a> · <span id="clock"></span></div>
+  <div class="sub">RDK X5 · 臂环 → 意图 → 执行端 · <a href="/live" style="color:#1565c0">检测/校准页 ↗</a> · <a href="/dev" style="color:#1565c0">开发页 ↗</a> · <span id="clock"></span></div>
 
   <div class="card">
     <h2>臂环链路</h2>
@@ -540,6 +541,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(PAGE.encode('utf-8'), 'text/html; charset=utf-8')
         elif path in ('/live', '/live.html'):
             self._serve_file('fmg_live.html', 'text/html; charset=utf-8')
+        elif path in ('/dev', '/dev.html'):
+            self._serve_file('fmg_dev.html', 'text/html; charset=utf-8')
         elif path in ('/wiring', '/wiring.html'):
             self._serve_file('wiring.html', 'text/html; charset=utf-8')
         elif path == '/stream':

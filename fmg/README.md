@@ -15,7 +15,8 @@ Moved here from [dd2mf/ddc2026-fmg](https://github.com/dd2mf/ddc2026-fmg), which
 |---|---|
 | `fmg/firmware/fmg_sampler/fmg_sampler.ino` | ESP32-S3 sampler: 8 × ADC1, 200 Hz, frames on USB, UART and Bluetooth LE (`FMG-Band`) |
 | `fmg/docs/PROTOCOL.md` | The 20-byte frame, the Bluetooth UUIDs, and the glove link (`/api/intent`) |
-| `rdk/fmg_live.html` | The detector page: two tests, training, the glove command |
+| `rdk/fmg_live.html` | The user page (`:8082/live`): two tests, training, the glove command |
+| `rdk/fmg_dev.html` | The dev page (`:8082/dev`): every test (light, fingers still, arm moves...), live plots, link stats, recording with labels, training from any recording, re-zero, the detector's switches. Servo and pump controls are on `:8083/console` (`panel.py`), linked from it |
 | `fmg/tools/fmg_live.py` | Serves the same page on a laptop, with the band on USB or `--ble` (commands are only printed) |
 | `fmg/tools/fmg_ble_receiver.py` | Minimal Bluetooth receiver: rate, losses, CSV |
 
@@ -36,7 +37,9 @@ Each channel is a voltage divider, FSR on GPIO1–8:
 
 ## Using the page
 
-On the RDK: `http://<RDK>:8082/live`. On a laptop with the band on USB: `python fmg/tools/fmg_live.py`, then `http://localhost:8090`.
+On the RDK: `http://<RDK>:8082/live`. On a laptop with the band on USB: `python fmg/tools/fmg_live.py`, then `http://localhost:8090`. The dev page is at `/dev` on both.
+
+**Sharing a detector.** The user page and the dev page share the detector, because the browser stores it per address. Have only one of them open while testing the hand: both send every glove command. The dev page has a switch to stop its own.
 
 1. **Still test** (about 45 s), every time the band goes on.
    - Arm resting on the table: rest, then 3 fists and 3 open hands, as far as you can.

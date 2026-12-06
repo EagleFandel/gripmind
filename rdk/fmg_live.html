@@ -271,8 +271,8 @@ function windowsOf(rows,src,armRest){const out=[];
    attempt to open does. Replayed on 5 full tests (held-out repeats), 6-7 Dec: 30/30 attempts, 0 wrong, 0 at rest,
    Close 0.20 s and Open 0.33 s after the muscles start. */
 const IWIN=20,ILAG=40,OPEN_RUN=2,OPEN_P=.8,REST_RUN=6;
-/* at(c,k): channel c, k samples before now */
-function ifeat(at){const x=[],d=[];for(let c=0;c<8;c++){let s=0,p=0;for(let k=0;k<IWIN;k++){s+=at(c,k);p+=at(c,k+ILAG)}x.push(s/IWIN);d.push((s-p)/IWIN)}return x.concat(d)}
+/* at(c,k): channel c, k samples before now. off: re-zero offsets from the dev page (levels only) */
+function ifeat(at,off){const x=[],d=[];for(let c=0;c<8;c++){let s=0,p=0;for(let k=0;k<IWIN;k++){s+=at(c,k);p+=at(c,k+ILAG)}x.push(s/IWIN-(off?off[c]:0));d.push((s-p)/IWIN)}return x.concat(d)}
 const rowsAt=(rows,i)=>(c,k)=>rows[i-1-k][1][c];
 /* intent training samples: every 50 ms over the same stretches */
 function iwindowsOf(rows,src,armRest){const out=[];
@@ -329,13 +329,13 @@ async function trainFrom(names,add){
   catch(e){console.warn('training failed:',e);return null}}
 function saveDM(){try{DM?localStorage.setItem('fmg.detector',JSON.stringify(DM)):localStorage.removeItem('fmg.detector')}catch(e){}}
 function detect(){if(!DM||count<IWIN+ILAG)return;
-  const x=[0,1,2,3,4,5,6,7].map(c=>{let s=0;for(let k=0;k<WIN;k++)s+=get(c,k);return s/WIN});
-  dOff=Math.max(...x)<Math.max(30,.15*Math.max(...DM.mu.rest));  // every sensor far below its trained rest level
+  const raw=[0,1,2,3,4,5,6,7].map(c=>{let s=0;for(let k=0;k<WIN;k++)s+=get(c,k);return s/WIN}),x=raw.map((v,c)=>v-(DM.off?DM.off[c]:0));
+  dOff=Math.max(...raw)<Math.max(30,.15*Math.max(...DM.mu.rest));  // every sensor far below its trained rest level
   /* "band moved" check: squared Mahalanobis distance to the nearest trained class, median over 3 s.
      6 Dec recordings: same wearing ~5-13 (median), another wearing 127 and up. */
   dD2.push(dist2(DM,x));if(dD2.length>60)dD2.shift();
   if(!DI)DI=newIntent();
-  const e=dOff?null:intentStep(DI,DM.im,ifeat(get));
+  const e=dOff?null:intentStep(DI,DM.im,ifeat(get,DM.off));
   if(e){DCMD=e;dPop++;post('/api/intent',{cmd:e})}}  // the RDK bridge forwards it to the glove
 function drawDet(){const el=$('#dstate');
   let text,cls;

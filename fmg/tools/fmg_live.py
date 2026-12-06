@@ -32,7 +32,8 @@ except ImportError:  # only needed for USB; --ble works without it
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REC_DIR = os.path.join(HERE, "recordings")
-PAGE = os.path.join(HERE, "..", "..", "rdk", "fmg_live.html")  # the same page the RDK bridge serves at /live
+PAGE = os.path.join(HERE, "..", "..", "rdk", "fmg_live.html")  # the same pages the RDK bridge serves at /live
+DEV_PAGE = os.path.join(HERE, "..", "..", "rdk", "fmg_dev.html")  # and /dev
 SYNC, FRAME, KEEP = b"\xAA\x55", 20, 200 * 120  # keep two minutes in memory
 BLE_NAME = "FMG-Band"
 BLE_FRAMES = "7fa40002-fa32-4c6a-99b4-599d4fe322ef"  # notify: whole 20-byte frames, up to 5 per notification
@@ -232,6 +233,9 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path in ("/", "/index.html"):
             with open(PAGE, "rb") as fh:
+                self.reply(fh.read(), "text/html; charset=utf-8")
+        elif path in ("/dev", "/dev.html"):
+            with open(DEV_PAGE, "rb") as fh:
                 self.reply(fh.read(), "text/html; charset=utf-8")
         elif path == "/stream":
             self.stream()

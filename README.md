@@ -106,6 +106,7 @@ rdk/
   fmg_probe.py        # FMG 传感器探测/标定
   fmg_live.html       # FMG 检测页（:8082/live）：静止测试 + 运动测试，测完自动训练，
                       # 意图经 POST /api/intent 回传桥接，驱动执行端
+  fmg_dev.html        # FMG 开发页（:8082/dev）：全部测试、实时波形、录制、训练、调试开关
   panel.py            # 控制面板
   showcase.html       # 演示页
   wiring.html         # 接线图
