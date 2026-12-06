@@ -68,6 +68,9 @@ PAGE = r"""<!doctype html>
   #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#333; color:#fff; padding:8px 16px; border-radius:8px; font-size:14px; opacity:0; transition:opacity .3s; pointer-events:none; max-width:90vw; }
   .links { text-align:center; margin-top:10px; font-size:13px; }
   .links a { color:var(--ink); margin:0 8px; }
+  .devwrap { max-width:1440px; margin:0 auto 40px; padding:0 16px; }
+  .devwrap h2 { color:var(--ink); font-size:20px; margin:10px 0 4px; }
+  .devwrap iframe { display:block; width:100%; height:1600px; border:1px solid #ddd8c8; border-radius:10px; background:#fff; }
 </style>
 </head>
 <body>
@@ -136,6 +139,11 @@ PAGE = r"""<!doctype html>
     <a href="/">← 返回演示页</a>　独立页面：<a id="l0" target="_blank">气动 :8080</a><a id="l1" target="_blank">舵机 :8081</a><a id="l2" target="_blank">FMG 桥接 :8082</a><a id="l3" target="_blank">FMG 检测/校准 ↗</a>
   </div>
 </main>
+<section class="devwrap">
+  <h2>FMG 检测开发</h2>
+  <div class="hint" style="margin:0 0 8px">全部测试、实时波形、带标签录制、训练、调试开关（来自 FMG 桥接 :8082/dev，与用户页 :8082/live 共用同一个检测器）。</div>
+  <iframe id="fmgdev" title="FMG dev"></iframe>
+</section>
 <div id="toast"></div>
 <script>
 let S = null;
@@ -220,6 +228,12 @@ async function refresh() {
 for (const [id, port] of [['l0', 8080], ['l1', 8081], ['l2', 8082]])
   document.getElementById(id).href = location.protocol + '//' + location.hostname + ':' + port;
 document.getElementById('l3').href = location.protocol + '//' + location.hostname + ':8082/live';
+/* FMG dev tools, served by the bridge so they share the detector with the user page (same origin, :8082) */
+document.getElementById('fmgdev').src = location.protocol + '//' + location.hostname + ':8082/dev?embed=1';
+addEventListener('message', e => {
+  if (e.origin.endsWith(':8082') && e.data && e.data.fmgDevHeight)
+    document.getElementById('fmgdev').style.height = (e.data.fmgDevHeight + 4) + 'px';
+});
 refresh();
 setInterval(refresh, 500);
 setInterval(() => document.getElementById('clock').textContent = new Date().toLocaleTimeString(), 1000);

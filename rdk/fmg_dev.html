@@ -565,6 +565,10 @@ let SEND=true;try{SEND=localStorage.getItem('fmg.dev.send')!=='0'}catch(e){}
 $('#dsend').checked=SEND;
 $('#dsend').addEventListener('change',e=>{SEND=e.target.checked;try{localStorage.setItem('fmg.dev.send',SEND?'1':'0')}catch(_){}});
 $('#lconsole').href=location.protocol+'//'+location.hostname+':8083/console';  // panel.py: servo and pump controls
+/* inside the console (panel.py :8083/console, as an iframe with ?embed): the console has the hand controls and links,
+   so hide ours, and tell the console our height so the frame grows instead of scrolling */
+if(new URLSearchParams(location.search).has('embed')){$('header nav').hidden=true;
+  new ResizeObserver(()=>parent.postMessage({fmgDevHeight:document.documentElement.scrollHeight},'*')).observe(document.body)}
 $('#dquick').checked=QUICK;
 $('#dgatec').checked=GATE;
 $('#dgatec').addEventListener('change',e=>{GATE=e.target.checked;try{localStorage.setItem('fmg.gate',GATE?'1':'0')}catch(_){}})
