@@ -4,3 +4,4 @@ switch_config.json
 recordings/
 .DS_Store
 fmg/firmware/**/build/
+fmg_detector.json
