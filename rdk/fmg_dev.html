@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FMG dev</title>
+<title>GripMind dev</title>
 <style>
 /* VOICE work: a bench instrument, calm and exact
    IDEA the front panel of a lab scope for one armband
@@ -11,7 +11,8 @@
    COLOUR white or night ground, black ink, concrete planes, safety yellow = force (same as the module sheet)
    TYPE system sans (works offline), tabular figures
    LAYOUT laptop: plot left, readout + link + recorder right; phone: plot, readout, lanes, link, recorder */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#121211,#f1f0ec);--mute:light-dark(#5b5b57,#a9a8a2);--plane:light-dark(#d8d8d4,#3b3b37);--plane2:light-dark(#f0efeb,#252523);--line:light-dark(#b4b4ae,#55554f);--y:#ffe600;--oy:#121211;--bad:light-dark(#b3001b,#ff7a7a)}
+:root{color-scheme:light;--bg:#F5EFE6;--ink:#2E2621;--mute:#7C6E63;--plane:#E7DCCC;--plane2:#F1EADF;--line:#E0D3C1;--y:#D9A441;--oy:#2E2621;--bad:#B23A2E;
+  --card:#FFFCF7;--clay:#C2593F;--clay2:#F6E1D8;--sage:#4E7D66;--sage2:#E0ECE4;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Songti SC","STSong",serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC",sans-serif}
@@ -110,11 +111,38 @@ kbd{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:3px;p
 .probs .p{text-align:right;font-variant-numeric:tabular-nums}
 select{font:inherit;font-size:15px;min-height:44px;padding:0 8px;border:1px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
 .field{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+/* warm look, the same as the user page (fmg_live.html): paper, ink, clay = close, sage = open */
+h1,h2,h3{font-family:var(--serif);font-weight:600}
+h1{font-size:28px;letter-spacing:0}
+.card,.det{background:var(--card);border-color:var(--plane);border-radius:14px;box-shadow:0 1px 2px rgba(80,50,20,.05)}
+#bigw{background:var(--card);border-color:var(--plane);border-radius:12px}
+.pill{background:var(--card);border-color:var(--plane)}
+.pill.ok .dot{background:var(--sage);box-shadow:none}
+button{border-radius:10px;border-color:var(--plane);background:var(--card)}
+button:hover{background:var(--card);border-color:var(--mute)}
+button[aria-pressed=true]{background:var(--ink);color:#FFF8EE;border-color:var(--ink)}
+button:focus-visible{outline-color:var(--y)}
+button.rec[aria-pressed=true]{background:var(--clay);color:#fff;border-color:var(--clay)}
+.lane.on button{border-color:var(--mute)}
+select{border-color:var(--plane);border-radius:10px;background:var(--card)}
+.cue{background:#FFF6E6;color:var(--ink);border:2px solid #EBD3A6;border-radius:14px}
+.cue.act{background:#FCEBE3;color:var(--ink);border-color:var(--clay)}
+.cue b{font-family:var(--serif)}
+.cue.act span{color:var(--clay)}
+.cue canvas{border:none;border-radius:10px;background:#F3F1EA}
+.prog{background:rgba(80,50,20,.08)} .prog i{background:var(--y)} .cue.act .prog i{background:var(--clay)}
+.det .state{border-radius:12px;background:var(--plane2);font-family:var(--serif)}
+.det .state small,.det .state.off{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC",sans-serif}
+.det .state.fist{background:var(--clay2);color:var(--clay)}
+.det .state.open{background:var(--sage2);color:var(--sage)}
+.probs .barc b{box-shadow:none}
+#recs a,nav a{color:var(--ink)}
+nav[hidden]{display:none!important}  /* the nav has an inline display:flex */
 </style>
 </head>
 <body>
 <header>
-  <h1>FMG dev</h1>
+  <h1>GripMind dev</h1>
   <nav style="display:flex;gap:18px;font-size:16px"><a href="/live" style="color:var(--ink)">User page</a><a id="lconsole" style="color:var(--ink)">Hand controls (:8083/console)</a><a href="/wiring" style="color:var(--ink)">Wiring guide</a></nav>
   <div class="pill" id="conn"><span class="dot"></span><span id="connt">Connecting to the board…</span></div>
 </header>
@@ -204,7 +232,7 @@ const get=(c,k)=>buf[c][(head-1-k+NB*2)%NB];
 /* colours for canvas, refreshed on theme change */
 const probe=document.createElement('span');probe.style.display='none';document.body.append(probe);
 const cvar=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color};
-let C={};const refreshC=()=>{C={ink:cvar('--ink'),mute:cvar('--mute'),line:cvar('--line'),y:'#ffe600'};dirty=true};
+let C={};const refreshC=()=>{C={ink:cvar('--ink'),mute:cvar('--mute'),line:cvar('--line'),y:'rgba(194,120,70,.3)',tr:'#A9663F'};dirty=true};
 refreshC();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',refreshC);
 
 /* lanes */
@@ -226,7 +254,7 @@ function trace(g,c,x0,y0,W,H,top,lw){
   const off=W*(1-n/(win*FS));
   const X=i=>x0+off+(W-off)*(i/(cols-1)),Y=v=>y0+H-Math.max(0,Math.min(1,v/top))*H;
   g.beginPath();g.moveTo(X(0),y0+H);pts.forEach((p,i)=>g.lineTo(X(i),Y(p)));g.lineTo(X(cols-1),y0+H);g.closePath();g.fillStyle=C.y;g.globalAlpha=.9;g.fill();g.globalAlpha=1;
-  g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(i),Y(p)):g.moveTo(X(i),Y(p)));g.strokeStyle=C.ink;g.lineWidth=lw;g.stroke();
+  g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(i),Y(p)):g.moveTo(X(i),Y(p)));g.strokeStyle=C.tr;g.lineWidth=lw;g.stroke();
 }
 function drawBig({top,step}){
   const [g,W,H]=fit($('#big'));const m={l:56,r:14,t:12,b:30},pw=W-m.l-m.r,ph=H-m.t-m.b;
