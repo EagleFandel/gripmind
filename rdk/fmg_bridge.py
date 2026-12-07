@@ -6,8 +6,7 @@ falls back to BLE (FMG-Band, bleak). Frame format: docs/PROTOCOL.md in
 ddc2026-fmg (AA 55 seq ch1..ch8 crc8).
 
 Serves the FMG detector page (fmg_live.html: LDA calibration + intent
-recognition in the browser) at /live, and the dev page (fmg_dev.html: every
-test, recordings, link stats, detector switches) at /dev, with the same SSE /stream and
+recognition in the browser) at /live, with the same SSE /stream and
 recording API as the vendor fmg_live.py — the page POSTs each glove
 command back to /api/intent, same origin.
 
@@ -204,12 +203,21 @@ def feed_bytes(buf):
     return buf
 
 
+def usb_candidate_ports():
+    """Probe only the FMG's Espressif USB identity or an explicit override."""
+    explicit = os.environ.get('FMG_PORT')
+    if explicit:
+        return [explicit]
+    return sorted(p for p in glob.glob('/dev/serial/by-id/*')
+                  if 'Espressif_' in os.path.basename(p))
+
+
 def usb_source():
-    """Probe tty ports for the ESP32 binary stream; read frames."""
+    """Probe FMG ports for the ESP32 binary stream; read frames."""
     global _usb_ser
     while True:
         ser = None
-        for port in sorted(glob.glob('/dev/ttyACM*') + glob.glob('/dev/ttyUSB*')):
+        for port in usb_candidate_ports():
             try:
                 s = serial.Serial(port, 115200, timeout=0.1, write_timeout=1)
                 s.reset_input_buffer()
@@ -389,7 +397,7 @@ PAGE = r"""<!doctype html>
 <body>
 <main>
   <h1>FMG 桥接 <span class="badge" id="conn">…</span></h1>
-  <div class="sub">RDK X5 · 臂环 → 意图 → 执行端 · <a href="/live" style="color:#1565c0">检测/校准页 ↗</a> · <a href="/dev" style="color:#1565c0">开发页 ↗</a> · <span id="clock"></span></div>
+  <div class="sub">RDK X5 · 臂环 → 意图 → 执行端 · <a href="/live" style="color:#1565c0">检测/校准页 ↗</a> · <span id="clock"></span></div>
 
   <div class="card">
     <h2>臂环链路</h2>
@@ -541,15 +549,6 @@ class Handler(BaseHTTPRequestHandler):
             self._send(PAGE.encode('utf-8'), 'text/html; charset=utf-8')
         elif path in ('/live', '/live.html'):
             self._serve_file('fmg_live.html', 'text/html; charset=utf-8')
-        elif path in ('/dev', '/dev.html'):
-            self._serve_file('fmg_dev.html', 'text/html; charset=utf-8')
-        elif path.rstrip('/') in ('/console', '/console.html'):
-            # the console is panel.py on :8083, not this server: send the browser there
-            host = (self.headers.get('Host') or 'localhost').rsplit(':', 1)[0]
-            self.send_response(302)
-            self.send_header('Location', f'http://{host}:8083/console')
-            self.send_header('Content-Length', '0')
-            self.end_headers()
         elif path in ('/wiring', '/wiring.html'):
             self._serve_file('wiring.html', 'text/html; charset=utf-8')
         elif path == '/stream':

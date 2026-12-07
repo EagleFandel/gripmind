@@ -123,8 +123,35 @@ def stop_pwm(ch=None):
             _pwm.clear()
 
 
+def identify_pulse(uid, seconds=0.6):
+    """Pulse one online switch briefly, always leaving every output off."""
+    global _in_deadline
+    online = [d for d in _cache['devices'] if d.get('online')]
+    if not any(d.get('uid') == uid for d in online):
+        return '设备离线或不存在，未发送脉冲'
+    _in_deadline = 0.0
+    stop_pwm()
+    for dev in online:
+        _, err = run_voloo('off', dev['uid'])
+        if err:
+            return f'预关闭 {dev["uid"]} 失败: {err}'
+    on_err = off_err = None
+    try:
+        _, on_err = run_voloo('on', uid)
+        if not on_err:
+            time.sleep(max(0.2, min(1.0, float(seconds))))
+    finally:
+        _, off_err = run_voloo('off', uid)
+    for ch, conf in _conf['channels'].items():
+        if conf.get('uid') == uid:
+            _state[ch] = 'off'
+    return on_err or off_err
+
+
 def cmd_channel(ch, on):
-    """Manual jog: cancels PWM on that channel first."""
+    """Manual jog: cancels automatic motion on that channel first."""
+    global _in_deadline
+    _in_deadline = 0.0
     stop_pwm(ch)
     return raw_cmd(ch, on)
 
@@ -443,6 +470,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json({'ok': not err, 'error': err})
         elif self.path == '/api/macro':
             err = do_macro(body.get('action'))
+            self._json({'ok': not err, 'error': err})
+        elif self.path == '/api/identify':
+            err = identify_pulse(str(body.get('uid', '')))
             self._json({'ok': not err, 'error': err})
         elif self.path == '/api/config':
             for k in ('channels', 'inflate_s', 'deflate_s', 'pwm_duty', 'pwm_period'):
