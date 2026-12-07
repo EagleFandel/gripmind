@@ -376,7 +376,7 @@ function testEnd(done){
 }
 /* arm test: replay the current detector over the recording, exactly as live (100 ms, every 50 ms, re-zero applied) */
 function armCheck(rows,m){const B=blocksOf(rows),S=newIntent(),ev=[];
-  for(let i=IWIN+ILAG;i<rows.length;i+=10){const e=intentStep(S,m.im,ifeat(rowsAt(rows,i),m.off));if(e)ev.push({i,lab:e})}
+  for(let i=HIST;i<rows.length;i+=10){const e=intentStep(S,m.im,ifeat(rowsAt(rows,i),m.off));if(e)ev.push({i,lab:e})}
   const r={arm:[],rest:0,hold:{}};let a=0;
   for(const b of B){const e=ev.filter(v=>v.i>=b.i0&&v.i<b.i1);
     if(b.lab==='other'){r.arm.push({name:(ARM[a++]||['','arm move'])[1],ev:e})}
@@ -468,15 +468,22 @@ function windowsOf(rows,src,armRest){const out=[];
    Replayed on 5 full tests (held-out repeats), 6 Dec: 30/30 attempts, 0 wrong, 0 at rest, Close 0.30 -> 0.20 s and
    Open 0.55 -> 0.33 s after the muscles start (the hand is 90% open at about 0.47 s). False commands on 4 arm-moves
    replays 12 -> 14 (at 90% instead of 80%: Open 0.39 s, 11 false). */
-const IWIN=20,ILAG=40,OPEN_RUN=2,OPEN_P=.8,ZERO8=new Array(8).fill(0);
-/* at(c,k): channel c, k samples before now. off: re-zero offsets (levels only) */
-function ifeat(at,off){const x=[],d=[];for(let c=0;c<8;c++){let s=0,p=0;for(let k=0;k<IWIN;k++){s+=at(c,k);p+=at(c,k+ILAG)}x.push(s/IWIN-off[c]);d.push((s-p)/IWIN)}return x.concat(d)}
+const IWIN=20,ILAG=40,OPEN_RUN=2,OPEN_P=.8,ZERO8=new Array(8).fill(0),BASE0=400,BASE1=600,HIST=IWIN+BASE1,ATT_LEARN=240,FV=2;
+/* Intent features (8 dims each): how hard each sensor is pressed now (last 100 ms) against 2-3 s earlier, and how
+   fast it is changing (against the 100 ms from 200 ms earlier). Pressure against a few seconds ago, not raw
+   pressure: moving the arm to another position (palm down, palm up, raised) shifts every sensor's level, and the
+   raw level made the still test's detector miss most attempts there. A fist or an open hand is learned only for
+   its first 1.2 s after the muscles start, because a held move looks like rest against 2-3 s earlier. Replayed
+   7 Dec on every still + moving pair: moving test after it is learned 11 -> 18 of 22 attempts (today's 8-attempt
+   test 2-3 -> 6), before it is learned 10 -> 15; still tests unchanged (28/39). */
+/* at(c,k): channel c, k samples before now. (off, the re-zero, cancels out against 2-3 s earlier) */
+function ifeat(at,off){const x=[],d=[];for(let c=0;c<8;c++){let s=0,p=0,b=0;for(let k=0;k<IWIN;k++){s+=at(c,k);p+=at(c,k+ILAG)}for(let k=BASE0;k<BASE1;k+=5)b+=at(c,k);x.push(s/IWIN-b/((BASE1-BASE0)/5));d.push((s-p)/IWIN)}return x.concat(d)}
 const rowsAt=(rows,i)=>(c,k)=>rows[i-1-k][1][c];
 /* intent training samples: every 50 ms over the same stretches windowsOf uses */
 function iwindowsOf(rows,src,armRest){const out=[];
   blocksOf(rows).forEach((b,j)=>{const lab=armRest&&b.lab==='other'?'rest':b.lab;if(!LABS.includes(lab))return;
     const s0=j===0?b.i0+3*FS:lab!==b.lab?b.i0+20:b.lab==='rest'||b.on===undefined?b.i0+FS:b.on+ONSET_LEAD;
-    for(let i=Math.max(s0+IWIN,IWIN+ILAG);i<=b.i1;i+=10)out.push({lab,x:ifeat(rowsAt(rows,i),ZERO8).map(v=>Math.round(v*10)/10),fold:b.rep>=0?src+':'+b.rep:''})});
+    for(let i=Math.max(s0+IWIN,HIST),i1=lab==='rest'?b.i1:Math.min(b.i1,(b.on===undefined?b.i0+FS:b.on)+ATT_LEARN);i<=i1;i+=10)out.push({lab,x:ifeat(rowsAt(rows,i),ZERO8).map(v=>Math.round(v*10)/10),fold:b.rep>=0?src+':'+b.rep:''})});
   return out}
 const newIntent=()=>({P:null,armed:true,quiet:0,cand:null,run:0,last:null});
 /* Quick changes (a switch on the page): rest wait 150 ms, and Close <-> Open may switch without rest. Replayed on the
@@ -502,7 +509,7 @@ function intentStep(S,m,x){S.gated=!!(GATE&&m.T&&dist2(m,x)>GATE_K*m.T);if(S.gat
 function intentCheck(rows,src,W,r){const B=blocksOf(rows);
   const reps=[...new Set(B.filter(b=>b.lab==='grip'||b.lab==='release').map(b=>b.rep))];if(reps.length<2)return r;
   for(const k of reps){const m=imodel(W.filter(w=>w.fold!==src+':'+k));if(!m)continue;const S=newIntent(),ev=[];
-    for(let i=IWIN+ILAG;i<rows.length;i+=10){const e=intentStep(S,m,ifeat(rowsAt(rows,i),ZERO8));if(e)ev.push({i,lab:e})}
+    for(let i=HIST;i<rows.length;i+=10){const e=intentStep(S,m,ifeat(rowsAt(rows,i),ZERO8));if(e)ev.push({i,lab:e})}
     for(const b of B){if(b.rep!==k||!LABS.includes(b.lab))continue;const e=ev.filter(v=>v.i>=b.i0&&v.i<b.i1);
       if(b.lab==='rest'){r.rest+=e.length;continue}
       r.moves++;const g=e.filter(v=>v.lab===b.lab);r.wrong+=e.length-g.length;if(g.length){r.hit++;if(b.on!==undefined)r.lat.push((g[0].i-b.on)/FS)}}}
@@ -537,7 +544,7 @@ async function trainFrom(names,add){
     const m=lda(W),im=imodel(IW);if(!m||!im)throw new Error('it needs rest plus fist or open hand in the recording');
     let ic={hit:0,moves:0,wrong:0,rest:0,lat:[]};for(const n of names)ic=intentCheck(rowsBy[n],n,IW,ic);
     ic.lat.sort((a,b)=>a-b);ic.lat=ic.lat.length?ic.lat[ic.lat.length>>1]:null;if(!ic.moves)ic=add&&DM&&DM.ic?DM.ic:null;
-    DM={...m,W,IW,im,src:[...new Set(W.map(w=>w.fold.split(':')[0]).filter(Boolean))],n:Object.fromEntries(m.labs.map(L=>[L,W.filter(w=>w.lab===L).length])),cv:crossCheck(W),ic,at:Date.now(),off:new Array(8).fill(0)};
+    DM={...m,W,IW,im,fv:FV,src:[...new Set(W.map(w=>w.fold.split(':')[0]).filter(Boolean))],n:Object.fromEntries(m.labs.map(L=>[L,W.filter(w=>w.lab===L).length])),cv:crossCheck(W),ic,at:Date.now(),off:new Array(8).fill(0)};
     DP=null;DI=newIntent();DCMD=null;dLog=[];dD2=[];dShown='';saveDM();showDM();$('#dmsg').textContent='';return DM}
   catch(e){$('#dmsg').textContent='Could not train: '+e.message;return null}}
 function saveDM(){try{DM?localStorage.setItem('fmg.detector',JSON.stringify(DM)):localStorage.removeItem('fmg.detector')}catch(e){}}
@@ -548,7 +555,7 @@ function showDM(){
     (DM.ic?` Intent check on held-out repeats: ${icText(DM.ic)}.`:'')+(DM.cv?` Position check: ${pct(DM.cv.acc)} of windows right.`:'')+(DM.off.some(v=>v)?' Re-zeroed.':'');
   $('#dprobs').innerHTML=DM.labs.map((L,i)=>`<span>${DNAME[L]}</span><div class="barc"><i id="dp${i}"></i>${L==='release'?`<b style="left:${OPEN_P*100}%" title="Open fires when the bar stays past this line for 100 ms"></b>`:''}</div><span class="p" id="dq${i}">–</span>`).join('');
   $('#dprobs').hidden=false;dShown=''}
-function detect(){if(!DM||!DM.im||count<IWIN+ILAG)return;
+function detect(){if(!DM||!DM.im||count<HIST)return;
   const raw=[0,1,2,3,4,5,6,7].map(c=>{let s=0;for(let k=0;k<WIN;k++)s+=get(c,k);return s/WIN});
   dOff=Math.max(...raw)<Math.max(30,.15*Math.max(...DM.mu.rest));  // every sensor far below its trained rest level
   const x=raw.map((v,c)=>v-DM.off[c]);
@@ -602,7 +609,7 @@ $('#dgatec').checked=GATE;
 $('#dgatec').addEventListener('change',e=>{GATE=e.target.checked;try{localStorage.setItem('fmg.gate2',GATE?'1':'0')}catch(_){}})
 $('#dquick').addEventListener('change',e=>{QUICK=e.target.checked;try{localStorage.setItem('fmg.quick',QUICK?'1':'0')}catch(_){}})
 $('#dclear').addEventListener('click',()=>{DM=null;DP=null;DI=null;DCMD=null;dLog=[];saveDM();showDM();$('#dmsg').textContent=''});
-try{const j=JSON.parse(localStorage.getItem('fmg.detector')||'null');if(j&&j.w&&j.W&&j.im){DM=j;DM.off=DM.off||new Array(8).fill(0);DM.src=DM.src||[...new Set(DM.W.map(w=>w.fold.split(':')[0]).filter(Boolean))];DM.n=DM.n||Object.fromEntries(DM.labs.map(L=>[L,DM.W.filter(w=>w.lab===L).length]));if(DM.ic&&DM.ic.lat===undefined)DM.ic.lat=null;showDM();$('#dmsg').textContent='Restored the last detector. If the band has been off since, train again.'}else if(j)$('#dmsg').textContent='The detector was updated: run the Full test to train it again.'}catch(e){}
+try{const j=JSON.parse(localStorage.getItem('fmg.detector')||'null');if(j&&j.w&&j.W&&j.im&&j.fv===FV){DM=j;DM.off=DM.off||new Array(8).fill(0);DM.src=DM.src||[...new Set(DM.W.map(w=>w.fold.split(':')[0]).filter(Boolean))];DM.n=DM.n||Object.fromEntries(DM.labs.map(L=>[L,DM.W.filter(w=>w.lab===L).length]));if(DM.ic&&DM.ic.lat===undefined)DM.ic.lat=null;showDM();$('#dmsg').textContent='Restored the last detector. If the band has been off since, train again.'}else if(j)$('#dmsg').textContent='The detector was updated: run the Full test to train it again.'}catch(e){}
 
 /* stream: the same SSE and recording API on the RDK bridge (fmg_bridge.py) and the laptop server (fmg_live.py) */
 const es=new EventSource('/stream');
