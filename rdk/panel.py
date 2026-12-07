@@ -31,51 +31,56 @@ PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>抓握辅助总控</title>
+<title>GripMind 总控</title>
 <style>
-  :root { --bg:#f5f4ed; --ink:#1B365D; --ok:#2e7d32; --warn:#b26a00; --bad:#b3261e; }
+  /* warm look, the same as the FMG user page: paper, ink, clay = grip / close, sage = open */
+  :root { --bg:#F5EFE6; --card:#FFFCF7; --line:#E7DCCC; --ink:#2E2621; --mute:#7C6E63;
+          --clay:#C2593F; --sage:#4E7D66; --honey:#D9A441; --bad:#9E2B22; --ok:#4E7D66; --warn:#B57A1E;
+          --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"TsangerJinKai02","Source Han Serif SC","Songti SC",serif; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:#26251f; font-family:"TsangerJinKai02","Source Han Serif SC",serif; }
-  main { max-width:760px; margin:0 auto; padding:20px 16px 60px; }
-  h1 { color:var(--ink); font-size:26px; margin:8px 0 2px; }
-  .sub { color:#6b675c; font-size:13px; margin-bottom:18px; }
-  .card { background:#fff; border:1px solid #ddd8c8; border-radius:10px; padding:16px; margin-bottom:14px; }
-  .card h2 { margin:0 0 12px; font-size:17px; color:var(--ink); }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 60px; }
+  h1 { font-family:var(--serif); font-size:28px; font-weight:600; margin:8px 0 4px; }
+  .sub { color:var(--mute); font-size:13px; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:16px; box-shadow:0 1px 2px rgba(80,50,20,.05); }
+  .card h2 { margin:0 0 12px; font-family:var(--serif); font-size:20px; font-weight:600; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  button { font-family:inherit; cursor:pointer; border:none; border-radius:8px; }
-  .big { flex:1; min-width:100px; padding:18px 6px; font-size:18px; color:#fff; }
-  .grip { background:var(--ok); } .open { background:#1565c0; } .estop { background:var(--bad); }
-  .slow { background:#6a8f3c; } .hold { background:#7a6c3f; } .torque { background:#8a8578; }
-  .small { padding:8px 14px; font-size:14px; background:#eceadf; color:#333; }
-  .badge { display:inline-block; padding:2px 10px; border-radius:12px; font-size:13px; background:#eceadf; }
-  .badge.on { background:var(--ok); color:#fff; } .badge.error { background:var(--warn); color:#fff; }
-  .kv { font-family:ui-monospace,monospace; font-size:12px; color:#555; }
-  .hint { font-size:12px; color:#8a8578; margin-top:6px; }
-  select { font-family:ui-monospace,monospace; font-size:13px; padding:6px 8px; border:1px solid #c9c4b2; border-radius:6px; background:#fbfaf5; }
-  .chbar { display:flex; align-items:center; gap:8px; margin:2px 0; font-family:ui-monospace,monospace; font-size:11px; }
-  .chbar .n { width:28px; color:#555; }
-  .chbar .track { flex:1; height:10px; background:#e4e0d0; border-radius:5px; overflow:hidden; }
-  .chbar .fill { height:100%; background:var(--ink); transition:width .15s linear; }
-  .chbar .v { width:60px; text-align:right; color:#555; }
-  .posbig { font-size:48px; font-family:ui-monospace,monospace; color:var(--ink); line-height:1.1; }
-  .bar { height:12px; background:#e4e0d0; border-radius:6px; position:relative; margin-top:8px; }
+  button { font-family:inherit; cursor:pointer; border:none; border-radius:10px; transition:filter .15s; }
+  button:hover { filter:brightness(1.08); }
+  .big { flex:1; min-width:100px; padding:18px 6px; font-size:18px; font-weight:600; color:#fff; }
+  .grip { background:var(--clay); } .open { background:var(--sage); } .estop { background:var(--bad); }
+  .slow { background:#C98A4B; } .hold { background:#8A7457; } .torque { background:#A89C8C; }
+  .small { padding:8px 14px; font-size:14px; background:var(--card); color:var(--ink); border:1px solid var(--line); }
+  .small:hover { border-color:var(--mute); filter:none; }
+  .badge { display:inline-block; padding:3px 11px; border-radius:999px; font-size:13px; background:#F1EADF; }
+  .badge.on { background:var(--sage); color:#fff; } .badge.error { background:var(--warn); color:#fff; }
+  .kv { font-family:ui-monospace,monospace; font-size:12px; color:var(--mute); }
+  .hint { font-size:12px; color:var(--mute); margin-top:6px; }
+  select { font-family:inherit; font-size:14px; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); }
+  .chbar { display:flex; align-items:center; gap:8px; margin:3px 0; font-family:ui-monospace,monospace; font-size:11px; }
+  .chbar .n { width:28px; color:var(--mute); }
+  .chbar .track { flex:1; height:10px; background:#F1EADF; border-radius:5px; overflow:hidden; }
+  .chbar .fill { height:100%; background:#C98A4B; transition:width .15s linear; }
+  .chbar .v { width:60px; text-align:right; color:var(--mute); }
+  .posbig { font-size:48px; font-family:var(--serif); font-weight:600; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .bar { height:12px; background:#F1EADF; border-radius:6px; position:relative; margin-top:8px; }
   .bar .dot { position:absolute; top:-3px; width:7px; height:18px; border-radius:4px; background:var(--ink); transition:left .15s linear; }
-  .barfill { height:8px; background:#e4e0d0; border-radius:4px; overflow:hidden; margin-top:8px; }
-  .barfill > div { height:100%; width:0%; background:var(--ok); transition:width .2s linear; }
+  .barfill { height:8px; background:#F1EADF; border-radius:4px; overflow:hidden; margin-top:8px; }
+  .barfill > div { height:100%; width:0%; background:var(--clay); transition:width .2s linear; }
   .log { font-family:ui-monospace,monospace; font-size:12px; max-height:110px; overflow-y:auto; margin-top:6px; }
-  .log div { padding:1px 0; border-bottom:1px dashed #e4e0d0; }
-  #trip { display:none; background:#fbe6e4; border:1px solid var(--bad); color:var(--bad); border-radius:8px; padding:8px 12px; margin-bottom:10px; font-size:13px; }
-  #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#333; color:#fff; padding:8px 16px; border-radius:8px; font-size:14px; opacity:0; transition:opacity .3s; pointer-events:none; max-width:90vw; }
+  .log div { padding:1px 0; border-bottom:1px dashed var(--line); }
+  #trip { display:none; background:#F8E3DE; border:1px solid var(--bad); color:var(--bad); border-radius:10px; padding:8px 12px; margin-bottom:10px; font-size:13px; }
+  #toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--ink); color:#FFF8EE; padding:8px 16px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .3s; pointer-events:none; max-width:90vw; }
   .links { text-align:center; margin-top:10px; font-size:13px; }
   .links a { color:var(--ink); margin:0 8px; }
   .devwrap { max-width:1440px; margin:0 auto 40px; padding:0 16px; }
-  .devwrap h2 { color:var(--ink); font-size:20px; margin:10px 0 4px; }
-  .devwrap iframe { display:block; width:100%; height:1600px; border:1px solid #ddd8c8; border-radius:10px; background:#fff; }
+  .devwrap h2 { font-family:var(--serif); font-weight:600; font-size:22px; margin:10px 0 4px; }
+  .devwrap iframe { display:block; width:100%; height:1600px; border:1px solid var(--line); border-radius:14px; background:var(--bg); }
 </style>
 </head>
 <body>
 <main>
-  <h1>抓握辅助总控</h1>
+  <h1>GripMind 总控</h1>
   <div class="sub">
     <span class="badge" id="b-fmg">FMG …</span>
     <span class="badge" id="b-servo">舵机 …</span>
@@ -149,7 +154,7 @@ PAGE = r"""<!doctype html>
 let S = null;
 function toast(msg, bad) {
   const t = document.getElementById('toast');
-  t.textContent = msg; t.style.background = bad ? '#b3261e' : '#333'; t.style.opacity = 1;
+  t.textContent = msg; t.style.background = bad ? '#9E2B22' : '#2E2621'; t.style.opacity = 1;
   setTimeout(() => t.style.opacity = 0, 2500);
 }
 async function proxy(port, path, body) {
