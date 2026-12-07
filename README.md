@@ -108,7 +108,12 @@ rdk/
                       # 意图经 POST /api/intent 回传桥接，驱动执行端
   fmg_dev.html        # FMG 开发页：全部测试、实时波形、录制、训练、调试开关；
                       # 嵌在总控台 :8083/console 的硬件控制下方（也可单独打开 :8082/dev）
-  panel.py            # 控制面板
+  panel.py            # 控制面板：/ 演示页、/console 工程控制台（含 FMG 开发工具）、/experience 体验页（:8083）
+  experience*.html    # 体验页（浅色 / 深色）
+  dual_pump.py        # 双气泵测试台（:8084，充气泵 + 抽气泵，无电磁阀）
+  servo_scan.py       # 舵机扫描；servo_probe_raw.py 原始报文调试
+  *_config.json       # 运行配置：舵机位置与限位、气动通道、意图转发目标（fmg_config.json）
+  install-*-service.sh  # 安装 systemd 服务（fmgbridge、panel、dualpump）
   showcase.html       # 演示页
   wiring.html         # 接线图
 models/               # 3D 打印结构件（原创设计，STL/3MF）
