@@ -482,12 +482,12 @@ const newIntent=()=>({P:null,armed:true,quiet:0,cand:null,run:0,last:null});
 /* Quick changes (a switch on the page): rest wait 150 ms, and Close <-> Open may switch without rest. Replayed on the
    6-7 Dec recordings: 16 -> 26 false or wrong commands in total (none of those recordings has quick changes). */
 let QUICK=false;try{QUICK=localStorage.getItem('fmg.quick')==='1'}catch(e){}
-/* Pause during arm moves (a switch, on by default): when the reading is far from every trained position (squared
+/* Pause during arm moves (a switch, off by default since 7 Dec: it held back real attempts while the arm moved): when the reading is far from every trained position (squared
    Mahalanobis distance over twice the 99th percentile of the training samples), no command, and it does not count
    as rest. Turning the palm makes patterns like that. Replayed on 5 arm-moves runs with detectors not trained on
    them, 7 Dec: false commands 24 -> 14, wrong 7 -> 4, but attempts held while turning missed 2 -> 5 of 10;
    full and light tests unchanged (35/36). */
-let GATE=true;try{GATE=localStorage.getItem('fmg.gate')!=='0'}catch(e){}
+let GATE=false;try{GATE=localStorage.getItem('fmg.gate2')==='1'}catch(e){}  // new key, so everyone starts with it off
 const GATE_K=2;
 function dist2(m,x){return Math.min(...m.labs.map(L=>{const d=x.map((v,c)=>v-m.mu[L][c]);return d.reduce((a,di,i)=>a+di*m.Ci[i].reduce((q,v,j)=>q+v*d[j],0),0)}))}
 /* intent model: LDA plus the distance limit for the pause */
@@ -599,7 +599,7 @@ if(new URLSearchParams(location.search).has('embed')){$('header nav').hidden=tru
   new ResizeObserver(()=>parent.postMessage({fmgDevHeight:document.documentElement.scrollHeight},'*')).observe(document.body)}
 $('#dquick').checked=QUICK;
 $('#dgatec').checked=GATE;
-$('#dgatec').addEventListener('change',e=>{GATE=e.target.checked;try{localStorage.setItem('fmg.gate',GATE?'1':'0')}catch(_){}})
+$('#dgatec').addEventListener('change',e=>{GATE=e.target.checked;try{localStorage.setItem('fmg.gate2',GATE?'1':'0')}catch(_){}})
 $('#dquick').addEventListener('change',e=>{QUICK=e.target.checked;try{localStorage.setItem('fmg.quick',QUICK?'1':'0')}catch(_){}})
 $('#dclear').addEventListener('click',()=>{DM=null;DP=null;DI=null;DCMD=null;dLog=[];saveDM();showDM();$('#dmsg').textContent=''});
 try{const j=JSON.parse(localStorage.getItem('fmg.detector')||'null');if(j&&j.w&&j.W&&j.im){DM=j;DM.off=DM.off||new Array(8).fill(0);DM.src=DM.src||[...new Set(DM.W.map(w=>w.fold.split(':')[0]).filter(Boolean))];DM.n=DM.n||Object.fromEntries(DM.labs.map(L=>[L,DM.W.filter(w=>w.lab===L).length]));if(DM.ic&&DM.ic.lat===undefined)DM.ic.lat=null;showDM();$('#dmsg').textContent='Restored the last detector. If the band has been off since, train again.'}else if(j)$('#dmsg').textContent='The detector was updated: run the Full test to train it again.'}catch(e){}
