@@ -14,7 +14,7 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
   min-height:100vh;display:flex;flex-direction:column}
-header{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;max-width:1180px;margin:0 auto;padding:26px max(3vw,24px) 6px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 16px;width:100%;max-width:1180px;margin:0 auto;padding:26px max(3vw,24px) 6px}
 .brand{font-family:var(--serif);font-size:26px;font-weight:600;line-height:1.2}
 .brand span{display:block;font-family:inherit;font-weight:400;font-size:15px;font-style:italic;color:var(--mute)}
 .live{display:flex;align-items:center;gap:9px;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--mute)}
@@ -22,6 +22,11 @@ header{display:flex;justify-content:space-between;align-items:center;gap:16px;wi
 .live.on{color:var(--ink)} .live.on i{background:var(--sage)}
 .live.off{color:var(--bad)} .live.off i{background:var(--bad)}
 .live.wait i{background:var(--honey);animation:blink 1.2s infinite}
+.hr{display:flex;align-items:center;gap:10px;margin-left:auto}  /* wraps under the name on a phone */
+.lang{display:flex;padding:3px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.lang button{min-height:30px;padding:0 13px;border:none;border-radius:999px;background:none;color:var(--mute);font-size:14px}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed=true]{background:var(--ink);color:#FFF8EE}
 @keyframes blink{50%{opacity:.35}}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:22px;align-items:start;width:100%;max-width:1180px;margin:0 auto;padding:20px max(3vw,24px) 40px}
 section,aside{display:flex;flex-direction:column;gap:20px}
@@ -108,36 +113,39 @@ footer{padding:18px max(3vw,24px) 26px;font-size:14px;color:var(--mute);text-ali
 </head>
 <body>
 <header>
-  <div class="brand">GripMind<span>grip assist for the FMG armband</span></div>
-  <div class="live wait" id="conn"><i></i><span id="connt">Connecting…</span></div>
+  <div class="brand">GripMind<span data-t="sub">grip assist for the FMG armband</span></div>
+  <div class="hr">
+    <div class="lang" id="lang" role="group" data-t-aria="langAria" aria-label="Language"><button data-lang="zh" lang="zh-CN" aria-pressed="false">中文</button><button data-lang="en" lang="en" aria-pressed="false">EN</button></div>
+    <div class="live wait" id="conn"><i></i><span id="connt" data-t="connecting">Connecting…</span></div>
+  </div>
 </header>
 <main>
   <section>
-    <div class="cue" id="cue" hidden><canvas id="cuefig" aria-hidden="true"></canvas><div><span class="k" id="cuek">Still test</span><b id="cuet">Get ready</b><button class="ghost" id="tstop">Stop test</button></div><div class="count" id="cues"></div><div class="prog"><i id="cuep"></i></div></div>
+    <div class="cue" id="cue" hidden><canvas id="cuefig" aria-hidden="true"></canvas><div><span class="k" id="cuek">Still test</span><b id="cuet">Get ready</b><button class="ghost" id="tstop" data-t="stopTest">Stop test</button></div><div class="count" id="cues"></div><div class="prog"><i id="cuep"></i></div></div>
     <div class="panel hero"><div class="orb idle" id="orb"><span class="ring r1"></span><span class="ring r2"></span><small id="orbk"></small><b id="orbw">Not trained</b></div><p class="hmsg" id="hmsg" aria-live="polite">Run the still test to start.</p></div>
     <div class="panel" id="tres" hidden><h3 id="tsum"></h3><p id="tacc"></p></div>
-    <div class="panel senp"><div class="ptitle"><b>Sensors</b><span>last 10 seconds</span></div><div class="sens" id="lanes"></div></div>
+    <div class="panel senp"><div class="ptitle"><b data-t="sensors">Sensors</b><span data-t="last10">last 10 seconds</span></div><div class="sens" id="lanes"></div></div>
   </section>
   <aside>
     <div class="panel hand" id="hand" hidden>
-      <div class="ptitle"><b>Hand</b><span id="handst"></span></div>
-      <div class="seg3" role="group" aria-label="Which hand the commands drive"><button data-b="servo" aria-pressed="false">Motor</button><button data-b="pneumatic" aria-pressed="false">Air</button><button data-b="off" aria-pressed="false">Off</button></div>
+      <div class="ptitle"><b data-t="hand">Hand</b><span id="handst"></span></div>
+      <div class="seg3" role="group" data-t-aria="handAria" aria-label="Which hand the commands drive"><button data-b="servo" aria-pressed="false" data-t="motor">Motor</button><button data-b="pneumatic" aria-pressed="false" data-t="air">Air</button><button data-b="off" aria-pressed="false" data-t="off">Off</button></div>
       <p id="handp"></p>
     </div>
     <div class="panel step" id="s1">
-      <div class="sh"><span class="num">1</span><div><h3>Still test</h3><span class="meta">45 s · arm on the table</span><span class="done" id="s1d" hidden></span></div></div>
-      <p>Rest, then 3 fists and 3 open hands: close and open as far as you can. When it ends, the detector trains. Run it every time the band goes on.</p>
-      <button class="primary" id="bstill">Run the still test</button>
+      <div class="sh"><span class="num">1</span><div><h3 data-t="stillTitle">Still test</h3><span class="meta" data-t="stillMeta">45 s · arm on the table</span><span class="done" id="s1d" hidden></span></div></div>
+      <p data-t="stillText">Rest, then 3 fists and 3 open hands: close and open as far as you can. When it ends, the detector trains. Run it every time the band goes on.</p>
+      <button class="primary" id="bstill" data-t="stillBtn">Run the still test</button>
     </div>
     <div class="panel step" id="s2">
-      <div class="sh"><span class="num">2</span><div><h3>Moving test</h3><span class="meta">2 min · after the still test</span><span class="done" id="s2d" hidden>✓ Learned</span></div></div>
-      <p>Move your arm with your hand relaxed, then make fists and open hands with the arm in other positions and while turning your palm. It shows what the detector got right, then teaches it these moves.</p>
-      <button class="primary" id="bmove">Run the moving test</button>
+      <div class="sh"><span class="num">2</span><div><h3 data-t="moveTitle">Moving test</h3><span class="meta" data-t="moveMeta">2 min · after the still test</span><span class="done" id="s2d" data-t="learned" hidden>✓ Learned</span></div></div>
+      <p data-t="moveText">Move your arm with your hand relaxed, then make fists and open hands with the arm in other positions and while turning your palm. The detector then learns these moves.</p>
+      <button class="primary" id="bmove" data-t="moveBtn">Run the moving test</button>
     </div>
     <p class="tmsg" id="tmsg"></p>
   </aside>
 </main>
-<footer>GripMind · assistive grip demo · not a medical device</footer>
+<footer data-t="footer">GripMind · assistive grip demo · not a medical device</footer>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -149,8 +157,98 @@ const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/js
 
 const C={line:'#E7DCCC',trace:'#A9663F'};  // canvas colours, as in the CSS
 
+/* language: English or Chinese. The viewer's choice is kept in this browser; a first visit follows the browser's
+   language. Static text carries data-t="key"; text set from code goes through say(), which remembers the key, so a
+   switch re-renders everything on the page, a running test's prompt included. */
+const TXT={
+en:{sub:'grip assist for the FMG armband',langAria:'Language',connecting:'Connecting…',connOn:'Band connected',connWait:'Waiting for data…',
+  connOff:'Band not connected',connLost:'Lost the connection to the server',
+  cueStill:'Step 1 · Still test',cueMove:'Step 2 · Moving test',stopTest:'Stop test',sensors:'Sensors',last10:'last 10 seconds',sensor:n=>'Sensor '+n,
+  hand:'Hand',handAria:'Which hand the commands drive',motor:'Motor',air:'Air',off:'Off',saving:'Saving…',notSaved:'Not saved',
+  hand_servo:'Commands move the motor exoskeleton.',hand_pneumatic:'Commands inflate and deflate the air glove.',
+  hand_both:'Commands go to the motor and the air glove.',hand_off:'Commands are not sent to any hand.',
+  stillTitle:'Still test',stillMeta:'45 s · arm on the table',stillBtn:'Run the still test',trainedAt:h=>'✓ Trained at '+h,
+  stillText:'Rest, then 3 fists and 3 open hands: close and open as far as you can. When it ends, the detector trains. Run it every time the band goes on.',
+  moveTitle:'Moving test',moveMeta:'2 min · after the still test',moveBtn:'Run the moving test',learned:'✓ Learned',
+  moveText:'Move your arm with your hand relaxed, then make fists and open hands with the arm in other positions and while turning your palm. The detector then learns these moves.',
+  footer:'GripMind · assistive grip demo · not a medical device',
+  noBand:'The band is not connected.',stillFirst:'Run the still test first: the moving test builds on its detector.',
+  stopped:'Test stopped.',stoppedDisc:'Test stopped: the band disconnected.',
+  usingLast:'Using the detector from your last still test. If the band has been off since, run the still test again.',
+  training:'Training the detector…',trainFail:'The detector could not be trained.',trainFailHow:'Run the still test again, with clear fists and open hands.',
+  ready:'Detector ready.',readyNext:'Next: the moving test.',
+  weak:'Detector trained, but it is not reliable yet.',weakHow:'Make each fist and open hand clear, then run the still test again.',
+  learning:'Learning the moves…',moveDone:'Moving test done.',moveLearned:'The detector has learned these moves.',
+  moveFail:'The detector could not learn from this run.',moveAgain:'Run the moving test again.',
+  paused:'Paused',pausedMsg:'Test running. Glove commands are paused.',
+  untrained:'Not trained',untrainedMsg:'Run the still test to start. It teaches the detector your fist and your open hand.',
+  noBandW:'No band',noBandMsg:'Waiting for the band…',noContact:'No contact',noContactMsg:'The band is off or not touching the arm.',
+  readyW:'Ready',close:'Close',open:'Open',gloveCmd:'Glove command',moved:'The band has probably moved: run the still test again.',
+  relaxFirst:'Relax your hand for a moment before the next command.',
+  tryOpen:'Try to open your hand.',tryClose:'Try to close your hand.',tryEither:'Try to close or open your hand.',
+  stillReady:'Get ready: arm on the table, hand relaxed',relaxFirstFist:'Relax your hand. First: fist',
+  fistN:n=>`Make a fist, as tight as you can (${n} of 3)`,openN:n=>`Open your hand, fingers spread wide (${n} of 3)`,
+  relax:'Relax',relaxNext:x=>'Relax. Next: '+x,fist:'fist',openHand:'open hand',
+  moveReady:'Get ready: relax your hand',keepRelaxedNext:x=>'Keep your hand relaxed. Next: '+x,relaxedDo:x=>'Hand relaxed: '+x,
+  stopRelaxedNext:x=>'Stop, hand relaxed. Next: '+x,
+  mTurn:'turn your palm up and down',mWrist:'bend your wrist up and down',mLift:'lift your arm up and down',mElbow:'bend and straighten your elbow',
+  pdHow:'turn your palm down and keep your arm still',puHow:'turn your palm up and keep your arm still',upHow:'lift your forearm up, elbow bent, and hold it there',
+  pdName:'Palm down',puName:'Palm up',upName:'Arm raised',
+  posRelaxed:w=>w+', hand relaxed. Next: fist',posFist:w=>w+': make a fist, as tight as you can',
+  relaxKeepArm:'Relax, keep the arm there. Next: open hand',posOpen:w=>w+': open your hand, fingers spread wide',
+  relaxArmBack:'Relax, arm back on the table. Next: make a fist and keep it',fistTurn:'Make a fist, keep it, and turn your palm up and down',
+  relaxNextOpenKeep:'Relax. Next: open your hand and keep it open',openTurn:'Spread your fingers, keep them open, and turn your palm up and down'},
+zh:{sub:'FMG 臂环抓握辅助',langAria:'语言',connecting:'连接中…',connOn:'臂环在线',connWait:'等待数据…',
+  connOff:'臂环未连接',connLost:'与服务器的连接已断开',
+  cueStill:'第 1 步 · 静态测试',cueMove:'第 2 步 · 动态测试',stopTest:'停止测试',sensors:'传感器',last10:'最近 10 秒',sensor:n=>'传感器 '+n,
+  hand:'执行端',handAria:'指令驱动哪个执行端',motor:'舵机',air:'气动',off:'关闭',saving:'保存中…',notSaved:'未保存',
+  hand_servo:'指令驱动舵机外骨骼。',hand_pneumatic:'指令让气动软体手套充气、放气。',
+  hand_both:'指令同时发给舵机外骨骼和气动软体手套。',hand_off:'指令不发给任何执行端。',
+  stillTitle:'静态测试',stillMeta:'45 秒 · 手臂放在桌上',stillBtn:'开始静态测试',trainedAt:h=>'✓ '+h+' 已训练',
+  stillText:'先放松，再握拳 3 次、张开手 3 次，每次都尽量握紧、张到最大。结束后自动训练识别模型。每次戴上臂环都要做一次。',
+  moveTitle:'动态测试',moveMeta:'2 分钟 · 在静态测试之后',moveBtn:'开始动态测试',learned:'✓ 已学会',
+  moveText:'手放松，活动手臂；再在不同的手臂姿势下、以及翻转手掌时握拳和张开手。之后识别模型会学会这些动作。',
+  footer:'GripMind · 抓握辅助演示 · 非医疗器械',
+  noBand:'臂环未连接。',stillFirst:'请先做静态测试：动态测试要用它训练好的识别模型。',
+  stopped:'测试已停止。',stoppedDisc:'测试已停止：臂环断开了。',
+  usingLast:'正在使用上次静态测试训练的识别模型。如果之后摘下过臂环，请重新做静态测试。',
+  training:'正在训练识别模型…',trainFail:'识别模型训练失败。',trainFailHow:'请重新做静态测试，每次握拳和张开手都要做到位。',
+  ready:'识别模型已就绪。',readyNext:'下一步：动态测试。',
+  weak:'识别模型已训练，但还不够可靠。',weakHow:'每次握拳和张开手都要做到位，然后重新做静态测试。',
+  learning:'正在学习这些动作…',moveDone:'动态测试完成。',moveLearned:'识别模型已学会这些动作。',
+  moveFail:'识别模型没能从这次测试中学习。',moveAgain:'请再做一次动态测试。',
+  paused:'已暂停',pausedMsg:'测试进行中，手套指令已暂停。',
+  untrained:'未训练',untrainedMsg:'先做静态测试，让识别模型学会你的握拳和张开手。',
+  noBandW:'无臂环',noBandMsg:'等待臂环…',noContact:'未接触',noContactMsg:'臂环没戴上，或没贴紧手臂。',
+  readyW:'就绪',close:'握紧',open:'张开',gloveCmd:'手套指令',moved:'臂环可能移位了：请重新做静态测试。',
+  relaxFirst:'下一个指令前，先放松一下手。',
+  tryOpen:'试着张开手。',tryClose:'试着握拳。',tryEither:'试着握拳或张开手。',
+  stillReady:'准备：手臂放在桌上，手放松',relaxFirstFist:'手放松。第一个：握拳',
+  fistN:n=>`用力握拳，越紧越好（第 ${n}/3 次）`,openN:n=>`张开手，五指尽量张开（第 ${n}/3 次）`,
+  relax:'放松',relaxNext:x=>'放松。下一个：'+x,fist:'握拳',openHand:'张开手',
+  moveReady:'准备：手放松',keepRelaxedNext:x=>'手保持放松。下一个：'+x,relaxedDo:x=>'手放松，'+x,
+  stopRelaxedNext:x=>'停下，手放松。下一个：'+x,
+  mTurn:'手掌上下翻转',mWrist:'手腕上下弯曲',mLift:'手臂抬起再放下',mElbow:'弯曲再伸直手肘',
+  pdHow:'掌心朝下，手臂保持不动',puHow:'掌心朝上，手臂保持不动',upHow:'屈肘抬起前臂，保持住',
+  pdName:'掌心朝下',puName:'掌心朝上',upName:'手臂抬起',
+  posRelaxed:w=>w+'，手放松。下一个：握拳',posFist:w=>w+'：用力握拳，越紧越好',
+  relaxKeepArm:'放松，手臂保持在原处。下一个：张开手',posOpen:w=>w+'：张开手，五指尽量张开',
+  relaxArmBack:'放松，手臂放回桌上。下一个：握拳并保持',fistTurn:'握拳并保持，同时手掌上下翻转',
+  relaxNextOpenKeep:'放松。下一个：张开手并保持',openTurn:'五指张开并保持，同时手掌上下翻转'}};
+let LANG=(()=>{try{const v=localStorage.getItem('gm.lang');if(v==='en'||v==='zh')return v}catch(e){}return /^zh/i.test(navigator.language||'')?'zh':'en'})();
+function tx(k,...a){const v=TXT[LANG][k]??TXT.en[k]??k;return typeof v==='function'?v(...a):v}
+/* set an element's text from a key (and arguments); a null key clears it */
+function say(sel,k,...a){const el=typeof sel==='string'?$(sel):sel;if(!k){delete el.dataset.t;delete el.dataset.a;el.textContent='';return}
+  el.dataset.t=k;if(a.length)el.dataset.a=JSON.stringify(a);else delete el.dataset.a;el.textContent=tx(k,...a)}
+function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':'en';
+  $$('[data-t]').forEach(el=>{el.textContent=tx(el.dataset.t,...(el.dataset.a?JSON.parse(el.dataset.a):[]))});
+  $$('[data-t-aria]').forEach(el=>el.setAttribute('aria-label',tx(el.dataset.tAria)));
+  $$('#lang [data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)));
+  dShown='';ui(true)}
+$$('#lang [data-lang]').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.lang;try{localStorage.setItem('gm.lang',LANG)}catch(e){}applyLang()}));
+
 /* sensor lanes: one live trace per sensor, all on the same scale */
-$('#lanes').innerHTML=Array.from({length:8},(_,c)=>`<div class="sen"><div class="sl"><span>Sensor ${c+1}</span><b id="v${c}">–</b></div><canvas aria-hidden="true"></canvas></div>`).join('');
+$('#lanes').innerHTML=Array.from({length:8},(_,c)=>`<div class="sen"><div class="sl"><span data-t="sensor" data-a="[${c+1}]">Sensor ${c+1}</span></div><canvas aria-hidden="true"></canvas></div>`).join('');
 const lanes=$$('#lanes canvas');
 function fit(cv){const d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);return [g,W,H]}
 function yTop(){const n=Math.min(count,SPAN*FS);let mx=0;for(let c=0;c<8;c++)for(let k=0;k<n;k+=2){const v=get(c,k);if(v>mx)mx=v}return Math.max(100,mx*1.1)}
@@ -165,21 +263,19 @@ function draw(){const top=yTop();lanes.forEach((cv,c)=>{const [g,W,H]=fit(cv);g.
 function loop(){if(dirty){draw();dirty=false}requestAnimationFrame(loop)}
 new ResizeObserver(()=>{dirty=true}).observe($('#lanes'));
 
-function setConn(ok,text){$('#conn').className='live '+(ok?'on':'off');$('#connt').textContent=text}
-const nowOf=c=>{const n=Math.min(10,count);let s=0;for(let k=0;k<n;k++)s+=get(c,k);return n?s/n:0};
+function setConn(ok,k){$('#conn').className='live '+(ok?'on':'off');say('#connt',k)}
 /* step cards: a check once done (the still test trained this detector; the moving test added to it) */
 function steps(){$('#s1').classList.toggle('isdone',!!DM);$('#s1d').hidden=!DM;
-  if(DM)$('#s1d').textContent='✓ Trained at '+new Date(DM.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
+  if(DM)$('#s1d').textContent=tx('trainedAt',new Date(DM.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}));
   const mv=!!(DM&&DM.moved);$('#s2').classList.toggle('isdone',mv);$('#s2d').hidden=!mv}
 function ui(force){
   const t=performance.now();if(!force&&t-lastUI<150)return;lastUI=t;
-  if(T){const p=PH[T.ph];$('#cuet').textContent=p.cue;$('#cues').textContent=Math.max(1,Math.ceil(p.d-(T.i-T.start)/FS));
+  if(T){const p=PH[T.ph];$('#cuet').textContent=p.cue();$('#cues').textContent=Math.max(1,Math.ceil(p.d-(T.i-T.start)/FS));
    $('#cuep').style.width=(100*(PH.slice(0,T.ph).reduce((a,q)=>a+q.d*FS,0)+(T.i-T.start))/TOTAL).toFixed(1)+'%';$('#cue').classList.toggle('act',p.k==='fist'||p.k==='open'||p.k==='arm')}
   drawDet();steps();
-  for(let c=0;c<8;c++)$('#v'+c).textContent=count?Math.round(nowOf(c))+' mV':'–';
   if(!st)return;
-  if(st.connected){if(st.rate>150)setConn(true,'Band connected');else{$('#conn').className='live wait';$('#connt').textContent='Waiting for data…'}}
-  else setConn(false,'Band not connected');
+  if(st.connected){if(st.rate>150)setConn(true,'connOn');else{$('#conn').className='live wait';say('#connt','connWait')}}
+  else setConn(false,'connOff');
 }
 
 /* tests. Phases are timed by the 200 Hz sample clock, so they line up with the data. Both are full effort: a
@@ -189,41 +285,40 @@ let PH=[],TOTAL=0,T=null;
 const total=()=>PH.reduce((a,p)=>a+p.d*FS,0);
 /* still test: arm on the table, 3 fists and 3 open hands in mixed order, so rest is recorded both after a fist and
    after an open hand (the arm reads lower for a while after a fist; the detector must not take that for an open hand) */
-function buildStill(){const ORDER='fooffo',n={f:0,o:0},nm={f:'fist',o:'open hand'};
-  PH=[{k:'ready',d:3,cue:'Get ready: arm on the table, hand relaxed',lab:'rest'},{k:'rest',d:5,cue:'Relax your hand. First: fist',lab:'rest'}];
-  [...ORDER].forEach((m,j)=>{const nx=ORDER[j+1];n[m]++;
-    PH.push(m==='f'?{k:'fist',a:'fist',d:3,cue:`Make a fist, as tight as you can (${n.f} of 3)`,lab:'grip'}:{k:'open',a:'open',d:3,cue:`Open your hand, fingers spread wide (${n.o} of 3)`,lab:'release'},
-      {k:'rest',d:3,cue:nx?`Relax. Next: ${nm[nx]}`:'Relax',lab:'rest'})});
+function buildStill(){const ORDER='fooffo',n={f:0,o:0},nm={f:'fist',o:'openHand'};
+  PH=[{k:'ready',d:3,cue:()=>tx('stillReady'),lab:'rest'},{k:'rest',d:5,cue:()=>tx('relaxFirstFist'),lab:'rest'}];
+  [...ORDER].forEach((m,j)=>{const nx=ORDER[j+1],i=++n[m];
+    PH.push(m==='f'?{k:'fist',a:'fist',d:3,cue:()=>tx('fistN',i),lab:'grip'}:{k:'open',a:'open',d:3,cue:()=>tx('openN',i),lab:'release'},
+      {k:'rest',d:3,cue:()=>nx?tx('relaxNext',tx(nm[nx])):tx('relax'),lab:'rest'})});
   TOTAL=total()}
 /* moving test: relaxed-hand arm movement is labelled "other" (trained as rest); then a fist and an open hand in three
    held arm positions (the arm's position shifts every sensor's rest level), then held while the palm turns */
-const MOVES=[['turn your palm up and down','turning the palm','turn'],['bend your wrist up and down','bending the wrist','wrist'],['lift your arm up and down','lifting the arm','lift'],['bend and straighten your elbow','bending the elbow','elbow']];
-const POS=[['pd','turn your palm down and keep your arm still','Palm down'],['pu','turn your palm up and keep your arm still','Palm up'],['up','lift your forearm up, elbow bent, and hold it there','Arm raised']];
+const MOVES=[['mTurn','turn'],['mWrist','wrist'],['mLift','lift'],['mElbow','elbow']];  // [prompt, figure move]
+const POS=[['pd','pdHow','pdName'],['pu','puHow','puName'],['up','upHow','upName']];  // [figure move, how to get there, name]
 function buildMove(){
-  PH=[{k:'ready',d:3,cue:'Get ready: relax your hand',lab:'rest'},{k:'rest',d:4,cue:`Keep your hand relaxed. Next: ${MOVES[0][0]}`,lab:'rest'}];
-  MOVES.forEach((m,j)=>PH.push({k:'arm',a:m[2],name:m[1],d:4,cue:`Hand relaxed: ${m[0]}`,lab:'other'},
-    {k:'rest',d:3,cue:'Stop, hand relaxed. Next: '+(MOVES[j+1]?MOVES[j+1][0]:POS[0][1]),lab:'rest'}));
-  POS.forEach(([a,how,W],j)=>{const w=W.toLowerCase();PH.push(
-    {k:'arm',a,name:'moving to '+w,d:3,cue:`Hand relaxed: ${how}`,lab:'other'},
-    {k:'rest',a,d:3,cue:`${W}, hand relaxed. Next: fist`,lab:'rest'},
-    {k:'fist',a:a+'f',name:'fist with the '+w,d:3,cue:`${W}: make a fist, as tight as you can`,lab:'grip'},
-    {k:'rest',a,d:3,cue:'Relax, keep the arm there. Next: open hand',lab:'rest'},
-    {k:'open',a:a+'o',name:'open hand with the '+w,d:3,cue:`${W}: open your hand, fingers spread wide`,lab:'release'},
-    {k:'rest',a:POS[j+1]?a:'rest',d:3,cue:POS[j+1]?`Relax. Next: ${POS[j+1][1]}`:'Relax, arm back on the table. Next: make a fist and keep it',lab:'rest'})});
-  PH.push({k:'fist',a:'fistturn',name:'fist while turning the palm',d:5,cue:'Make a fist, keep it, and turn your palm up and down',lab:'grip'},
-    {k:'rest',d:3,cue:'Relax. Next: open your hand and keep it open',lab:'rest'},
-    {k:'open',a:'openturn',name:'open hand while turning the palm',d:5,cue:'Spread your fingers, keep them open, and turn your palm up and down',lab:'release'},
-    {k:'rest',d:3,cue:'Relax',lab:'rest'});
+  PH=[{k:'ready',d:3,cue:()=>tx('moveReady'),lab:'rest'},{k:'rest',d:4,cue:()=>tx('keepRelaxedNext',tx(MOVES[0][0])),lab:'rest'}];
+  MOVES.forEach((m,j)=>PH.push({k:'arm',a:m[1],d:4,cue:()=>tx('relaxedDo',tx(m[0])),lab:'other'},
+    {k:'rest',d:3,cue:()=>tx('stopRelaxedNext',tx(MOVES[j+1]?MOVES[j+1][0]:POS[0][1])),lab:'rest'}));
+  POS.forEach(([a,how,W],j)=>{const nx=POS[j+1];PH.push(
+    {k:'arm',a,d:3,cue:()=>tx('relaxedDo',tx(how)),lab:'other'},
+    {k:'rest',a,d:3,cue:()=>tx('posRelaxed',tx(W)),lab:'rest'},
+    {k:'fist',a:a+'f',d:3,cue:()=>tx('posFist',tx(W)),lab:'grip'},
+    {k:'rest',a,d:3,cue:()=>tx('relaxKeepArm'),lab:'rest'},
+    {k:'open',a:a+'o',d:3,cue:()=>tx('posOpen',tx(W)),lab:'release'},
+    {k:'rest',a:nx?a:'rest',d:3,cue:()=>nx?tx('relaxNext',tx(nx[1])):tx('relaxArmBack'),lab:'rest'})});
+  PH.push({k:'fist',a:'fistturn',d:5,cue:()=>tx('fistTurn'),lab:'grip'},
+    {k:'rest',d:3,cue:()=>tx('relaxNextOpenKeep'),lab:'rest'},
+    {k:'open',a:'openturn',d:5,cue:()=>tx('openTurn'),lab:'release'},
+    {k:'rest',d:3,cue:()=>tx('relax'),lab:'rest'});
   TOTAL=total()}
 const NOTE={still:'signal test, still',move:'signal test, moving'};
 function testStart(kind){
   if(T)return;
-  if(!st||!st.connected||st.rate<150){$('#tmsg').textContent='The band is not connected.';return}
-  if(kind==='move'&&!DM){$('#tmsg').textContent='Run the still test first: the moving test builds on its detector.';return}
-  kind==='still'?buildStill():buildMove();$('#cuek').textContent=kind==='still'?'Step 1 · Still test':'Step 2 · Moving test';
-  T={i:0,ph:0,start:0,kind,rest:CHs(),noise:CHs(),fist:[],open:[],cur:CHs(),
-     names:{other:PH.filter(p=>p.lab==='other').map(p=>p.name),att:PH.filter(p=>p.k==='fist'||p.k==='open').map(p=>p.name)}};
-  $('#tmsg').textContent='';$('#cue').hidden=false;FIG.start();$('#tres').hidden=true;$$('#bstill,#bmove').forEach(b=>b.disabled=true);
+  if(!st||!st.connected||st.rate<150){say('#tmsg','noBand');return}
+  if(kind==='move'&&!DM){say('#tmsg','stillFirst');return}
+  kind==='still'?buildStill():buildMove();say('#cuek',kind==='still'?'cueStill':'cueMove');
+  T={i:0,ph:0,start:0,kind,rest:CHs(),noise:CHs(),fist:[],open:[],cur:CHs()};
+  say('#tmsg',null);$('#cue').hidden=false;FIG.start();$('#tres').hidden=true;$$('#bstill,#bmove').forEach(b=>b.disabled=true);
   post('/api/label',{label:'rest'}).then(()=>post('/api/record',{action:'start',note:NOTE[kind]}));ui(true);
   window.scrollTo({top:0,behavior:'smooth'})}
 function testSample(r){
@@ -240,51 +335,31 @@ function testEnd(done){
   const t=T;T=null;$('#cue').hidden=true;FIG.stop();$$('#bstill,#bmove').forEach(b=>b.disabled=false);
   post('/api/record',{action:'stop'}).then(r=>{if(done&&r&&r.name)(t.kind==='still'?stillReport:moveReport)(t,r.name)});
   post('/api/label',{label:'rest'})}
-function showRes(sum,txt){$('#tsum').textContent=sum;$('#tacc').textContent=txt;$('#tres').hidden=false}
+function showRes(sum,txt){say('#tsum',sum);say('#tacc',txt);$('#tres').hidden=false}
 const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 const sdev=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)*(x-m))))};
-const list=a=>a.length<2?String(a[0]):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+/* The still test's self-check (held-out repeats) only decides which message shows: the counts are on the dev page. */
 async function stillReport(t,name){
-  showRes('Training the detector…','');
+  showRes('training',null);
   const m=await trainFrom([name],false);
-  if(!m){showRes('The detector could not be trained.','Run the still test again, with clear fists and open hands.');return}
+  if(!m){showRes('trainFail','trainFailHow');return}
   const ic=m.ic,good=!ic||ic.hit>=ic.moves-1&&ic.wrong+ic.rest<=1;
-  showRes(good?'Detector ready.':'Detector trained, but it is not reliable yet.',
-    (ic?`Checked on a fist and an open hand it had not trained on: ${ic.hit} of ${ic.moves} attempts caught, ${ic.wrong+ic.rest} false command${ic.wrong+ic.rest===1?'':'s'}.`:'')+
-    (good?' Next: the moving test.':' Make each fist and open hand clear, then run the still test again.'))}
+  showRes(good?'ready':'weak',good?'readyNext':'weakHow')}
+/* The moving test teaches the detector the arm moves; its replay counts are on the dev page, not here. */
 async function moveReport(t,name){
-  showRes('Checking the moving test…','');
-  let r;
-  try{const res=await fetch('/recordings/'+encodeURIComponent(name));if(!res.ok)throw 0;r=moveCheck(parseCSV(await res.text()),DM,t.names)}
-  catch(e){showRes('Could not read the moving test.','Run it again.');return}
-  const bad=r.moves.filter(x=>x.n),nf=bad.reduce((s,x)=>s+x.n,0)+r.rest+r.wrong,parts=[];
-  parts.push(bad.length?`With your hand relaxed, a command came while ${list(bad.map(x=>x.name))}.`:'No commands while you moved your arm with your hand relaxed.');
-  if(r.rest)parts.push(`${r.rest} came during a pause.`);
-  if(r.wrong)parts.push(`${r.wrong} ${r.wrong>1?'were':'was'} the wrong one (Open for a fist or Close for an open hand).`);
-  if(r.missed.length)parts.push(`Missed: ${list(r.missed)}.`);
+  showRes('learning',null);
   const m=await trainFrom([name],true);
-  if(m){DM.moved=Date.now();saveDM()}
-  parts.push(m?'The detector has now learned these moves. Run the moving test again to see the difference.':'The detector could not learn from this run.');
-  showRes(`Moving test: ${r.caught} of ${r.att} attempts caught, ${nf} false command${nf===1?'':'s'}.`,parts.join(' '))}
-/* replay the detector over the moving test exactly as live (100 ms, every 50 ms) and count commands per stretch */
-function moveCheck(rows,m,names){const B=blocksOf(rows),S=newIntent(),ev=[];
-  for(let i=HIST;i<rows.length;i+=10){const e=intentStep(S,m.im,ifeat(rowsAt(rows,i)));if(e)ev.push({i,lab:e})}
-  const r={moves:[],rest:0,att:0,caught:0,wrong:0,missed:[]};let a=0,k=0;
-  for(const b of B){const e=ev.filter(v=>v.i>=b.i0&&v.i<b.i1);
-    if(b.lab==='other')r.moves.push({name:names.other[a++]||'moving the arm',n:e.length});
-    else if(b.lab==='rest')r.rest+=e.length;
-    else if(b.lab==='grip'||b.lab==='release'){const nm=names.att[k++]||(b.lab==='grip'?'a fist':'an open hand');r.att++;
-      if(e.some(v=>v.lab===b.lab))r.caught++;else r.missed.push(nm);r.wrong+=e.filter(v=>v.lab!==b.lab).length}}
-  return r}
+  if(m){DM.moved=Date.now();saveDM();showRes('moveDone','moveLearned')}
+  else showRes('moveFail','moveAgain')}
 $('#bstill').addEventListener('click',()=>testStart('still'));
 $('#bmove').addEventListener('click',()=>testStart('move'));
-$('#tstop').addEventListener('click',()=>{testEnd(false);$('#tmsg').textContent='Test stopped.'});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&T){testEnd(false);$('#tmsg').textContent='Test stopped.'}});
+$('#tstop').addEventListener('click',()=>{testEnd(false);say('#tmsg','stopped')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&T){testEnd(false);say('#tmsg','stopped')}});
 
 /* detector: LDA (shrinkage 0.1). Trained per wearing: a model does not carry over to the next time the band is put
    on (6 Dec: 99-100% within one wearing, 20-40% on another). */
-const WIN=40,HOP=20,LABS=['rest','grip','release'],DCLS={grip:'fist',release:'open'},CMD={grip:'Close',release:'Open'};
+const WIN=40,HOP=20,LABS=['rest','grip','release'],DCLS={grip:'fist',release:'open'};
 let DM=null,dOff=false,dD2=[],DI=null,DCMD=null,dPop=0,dPopShown=0,dShown='';
 function parseCSV(text){const rows=[];for(const l of text.split('\n')){if(!l||l[0]==='#'||l[0]==='t')continue;const a=l.split(',');if(a.length<11)continue;rows.push([a[2],a.slice(3,11).map(Number)])}return rows}
 /* Label blocks, each with its repeat number (a rest block belongs to the move before it, so a check can hold
@@ -396,40 +471,39 @@ function detect(){if(!DM||count<HIST)return;
 let fireUntil=0;
 function drawDet(){
   let word,cls='idle',msg='',bad=false;
-  if(T){word='Paused';msg='Test running. Glove commands are paused.'}
-  else if(!DM){word='Not trained';msg='Run the still test to start. It teaches the detector your fist and your open hand.'}
-  else if(!st||!st.connected||count<HIST){word='No band';msg='Waiting for the band…'}
-  else if(dOff){word='No contact';msg='The band is off or not touching the arm.';bad=true}
-  else{word=DCMD?CMD[DCMD]:'Ready';if(DCMD)cls=DCMD==='grip'?'grip':'open';
-    if(dD2.length>=60&&[...dD2].sort((a,b)=>a-b)[30]>=100){msg='The band has probably moved: run the still test again.';bad=true}
-    else if(DI&&!DI.armed)msg='Relax your hand for a moment before the next command.';
-    else msg=DCMD?'Try to '+(DCMD==='grip'?'open':'close')+' your hand.':'Try to close or open your hand.'}
+  if(T){word=tx('paused');msg=tx('pausedMsg')}
+  else if(!DM){word=tx('untrained');msg=tx('untrainedMsg')}
+  else if(!st||!st.connected||count<HIST){word=tx('noBandW');msg=tx('noBandMsg')}
+  else if(dOff){word=tx('noContact');msg=tx('noContactMsg');bad=true}
+  else{word=tx(DCMD?(DCMD==='grip'?'close':'open'):'readyW');if(DCMD)cls=DCMD==='grip'?'grip':'open';
+    if(dD2.length>=60&&[...dD2].sort((a,b)=>a-b)[30]>=100){msg=tx('moved');bad=true}
+    else if(DI&&!DI.armed)msg=tx('relaxFirst');
+    else msg=tx(DCMD?(DCMD==='grip'?'tryOpen':'tryClose'):'tryEither')}
   const now=performance.now();
   if(dPop!==dPopShown){dPopShown=dPop;if(cls!=='idle')fireUntil=now+1300}
   const fire=now<fireUntil,key=word+cls+msg+fire;if(key===dShown)return;dShown=key;
-  $('#orb').className='orb '+cls+(fire?' fire':'');$('#orbw').textContent=word;$('#orbk').textContent=cls==='idle'?'':'Glove command';
+  $('#orb').className='orb '+cls+(fire?' fire':'');$('#orbw').textContent=word;$('#orbk').textContent=cls==='idle'?'':tx('gloveCmd');
   $('#hmsg').textContent=msg;$('#hmsg').classList.toggle('bad',bad)}
 const okDM=j=>!!(j&&j.w&&j.W&&j.im&&j.IW&&j.fv===FV);
-function useDM(j){DM=j;DI=newIntent();DCMD=null;dD2=[];dShown='';$('#tmsg').textContent='Using the detector from your last still test. If the band has been off since, run the still test again.'}
+function useDM(j){DM=j;DI=newIntent();DCMD=null;dD2=[];dShown='';say('#tmsg','usingLast')}
 try{const j=JSON.parse(localStorage.getItem('fmg.detector')||'null');if(okDM(j))useDM(j)}catch(e){}
 fetch('/api/detector').then(r=>r.ok?r.json():null).then(j=>{if(!T&&okDM(j)&&(!DM||j.at>DM.at)){useDM(j);try{localStorage.setItem('fmg.detector',JSON.stringify(j))}catch(e){}}
   else if(DM&&(!j||!(j.at>=DM.at)))post('/api/detector',DM)}).catch(()=>{});  // this browser's is newer: give the server a copy
 
 /* which hand the commands drive: the bridge's setting, shared with the console's dropdown. The laptop server has
    no such setting, so there the panel stays hidden. */
-const HAND={servo:'Commands move the motor exoskeleton.',pneumatic:'Commands inflate and deflate the air glove.',both:'Commands go to the motor and the air glove.',off:'Commands are not sent to any hand.'};
-function showHand(b){$$('#hand [data-b]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.b===b)));$('#handp').textContent=HAND[b]||''}
+function showHand(b){$$('#hand [data-b]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.b===b)));say('#handp',['servo','pneumatic','both','off'].includes(b)?'hand_'+b:null)}
 fetch('/api/config').then(r=>r.ok?r.json():null).then(c=>{if(!c||!c.backend)return;$('#hand').hidden=false;showHand(c.backend)}).catch(()=>{});
-$$('#hand [data-b]').forEach(x=>x.addEventListener('click',async()=>{const b=x.dataset.b;$('#handst').textContent='Saving…';
-  const r=await post('/api/config',{backend:b});$('#handst').textContent=r&&r.ok?'':'Not saved';if(r&&r.ok)showHand(b)}));
+$$('#hand [data-b]').forEach(x=>x.addEventListener('click',async()=>{const b=x.dataset.b;say('#handst','saving');
+  const r=await post('/api/config',{backend:b});say('#handst',r&&r.ok?null:'notSaved');if(r&&r.ok)showHand(b)}));
 
 /* stream */
 const es=new EventSource('/stream');
 es.onmessage=e=>{const m=JSON.parse(e.data);
   for(const r of m.s){for(let c=0;c<8;c++)buf[c][head]=r[c+1];head=(head+1)%NB;count=Math.min(NB,count+1);if(T)testSample(r)}
   if(m.s.length&&!T)detect();
-  st=m.st;if(T&&!st.connected){testEnd(false);$('#tmsg').textContent='Test stopped: the band disconnected.'}if(m.s.length)dirty=true;ui()};
-es.onerror=()=>setConn(false,'Lost the connection to the server');
+  st=m.st;if(T&&!st.connected){testEnd(false);say('#tmsg','stoppedDisc')}if(m.s.length)dirty=true;ui()};
+es.onerror=()=>setConn(false,'connLost');
 
 /* demo figure: a small 3D right arm on a table that does the prompt's move, in time, so the tester can copy it.
    Hand-rolled (capsules for bones, painter's order), no library: the page works offline. */
@@ -506,6 +580,7 @@ const FIG=(()=>{
   return {start(){if(on)return;on=true;ph=-1;last=0;P={...base};keys=PH.length?[...new Set(PH.map(p=>p.a||'rest'))]:Object.keys(A);fit=null;requestAnimationFrame(frame)},stop(){on=false},
     show(a,t){if(!keys.includes(a)){keys=Object.keys(A);fit=null}anim=a;P={...base,...A[a](t||0)};draw()}}})();
 window.FIG=FIG;  // for checks from the console
+applyLang();
 requestAnimationFrame(loop);
 }
 </script>
