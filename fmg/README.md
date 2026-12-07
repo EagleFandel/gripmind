@@ -70,7 +70,7 @@ Both tests are full effort. A weak hand still tries to close and open all the wa
 - **Decisions.** Every 50 ms.
   - Close fires on the first update.
   - Open needs 100 ms at ≥ 80%, because turning the palm looks like an open hand.
-- **Pause.** No command while the reading is far from everything trained, as when the arm moves in a way the detector has not seen.
+- **No pause during arm moves.** Commands fire whatever the arm is doing. The dev page has a switch that holds them while the reading is far from everything trained; it is off by default.
 - **Results.**
   - One healthy tester, held-out repeats from 5 still tests, 6–7 Dec 2026: 20 of 27 attempts caught.
     - 6/6 on the two wearings where the band sat well.
