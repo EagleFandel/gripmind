@@ -69,6 +69,13 @@ button:focus-visible{outline:3px solid var(--honey);outline-offset:3px}
 .cue.act .prog i{background:var(--clay)}
 @media(max-width:700px){.cue{grid-template-columns:minmax(0,1fr) auto}.cue canvas{grid-column:1/-1;width:100%;height:190px}}
 
+/* which hand the commands drive (RDK only: the bridge's /api/config) */
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg3 button{min-height:48px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px}
+.seg3 button:hover{border-color:var(--mute)}
+.seg3 button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#FFF8EE}
+.hand p{margin:10px 0 0;font-size:14px;color:var(--mute)}
+
 /* steps */
 .step h3{margin:0;font-family:var(--serif);font-size:21px;font-weight:600;line-height:1.25}
 .sh{display:flex;align-items:center;gap:14px;margin-bottom:12px}
@@ -97,7 +104,7 @@ footer{padding:18px max(3vw,24px) 26px;font-size:14px;color:var(--mute);text-ali
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:920px){main{display:flex;flex-direction:column;align-items:stretch}
   section,aside{display:contents}  /* phone order: prompt, command, results, steps, sensors */
-  #cue{order:0}.hero{order:1}#tres{order:2}.step{order:3}.tmsg{order:4}.senp{order:5}}
+  #cue{order:0}.hero{order:1}#tres{order:2}.hand,.step{order:3}.tmsg{order:4}.senp{order:5}}
 </style>
 </head>
 <body>
@@ -113,6 +120,11 @@ footer{padding:18px max(3vw,24px) 26px;font-size:14px;color:var(--mute);text-ali
     <div class="panel senp"><div class="ptitle"><b>Sensors</b><span>last 10 seconds</span></div><div class="sens" id="lanes"></div><p class="zwarn" id="zwarn" hidden></p></div>
   </section>
   <aside>
+    <div class="panel hand" id="hand" hidden>
+      <div class="ptitle"><b>Hand</b><span id="handst"></span></div>
+      <div class="seg3" role="group" aria-label="Which hand the commands drive"><button data-b="servo" aria-pressed="false">Motor</button><button data-b="pneumatic" aria-pressed="false">Air</button><button data-b="off" aria-pressed="false">Off</button></div>
+      <p id="handp"></p>
+    </div>
     <div class="panel step" id="s1">
       <div class="sh"><span class="num">1</span><div><h3>Still test</h3><span class="meta">45 s · arm on the table</span><span class="done" id="s1d" hidden></span></div></div>
       <p>Rest, then 3 fists and 3 open hands: close and open as far as you can. When it ends, the detector trains. Run it every time the band goes on.</p>
@@ -266,7 +278,7 @@ async function moveReport(t,name){
   showRes(`Moving test: ${r.caught} of ${r.att} attempts caught, ${nf} false command${nf===1?'':'s'}.`,parts.join(' '))}
 /* replay the detector over the moving test exactly as live (100 ms, every 50 ms) and count commands per stretch */
 function moveCheck(rows,m,names){const B=blocksOf(rows),S=newIntent(),ev=[];
-  for(let i=IWIN+ILAG;i<rows.length;i+=10){const e=intentStep(S,m.im,ifeat(rowsAt(rows,i)));if(e)ev.push({i,lab:e})}
+  for(let i=HIST;i<rows.length;i+=10){const e=intentStep(S,m.im,ifeat(rowsAt(rows,i)));if(e)ev.push({i,lab:e})}
   const r={moves:[],rest:0,att:0,caught:0,wrong:0,missed:[]};let a=0,k=0;
   for(const b of B){const e=ev.filter(v=>v.i>=b.i0&&v.i<b.i1);
     if(b.lab==='other')r.moves.push({name:names.other[a++]||'moving the arm',n:e.length});
@@ -313,14 +325,21 @@ function windowsOf(rows,src,armRest){const out=[];
    next. The glove keeps the last command: a weak hand can't hold a squeeze, so relaxing must not open it; only an
    attempt to open does. Replayed on 5 full tests (held-out repeats), 6-7 Dec: 30/30 attempts, 0 wrong, 0 at rest,
    Close 0.20 s and Open 0.33 s after the muscles start. */
-const IWIN=20,ILAG=40,OPEN_RUN=2,OPEN_P=.8,REST_RUN=6;
-/* at(c,k): channel c, k samples before now. off: re-zero offsets from the dev page (levels only) */
-function ifeat(at,off){const x=[],d=[];for(let c=0;c<8;c++){let s=0,p=0;for(let k=0;k<IWIN;k++){s+=at(c,k);p+=at(c,k+ILAG)}x.push(s/IWIN-(off?off[c]:0));d.push((s-p)/IWIN)}return x.concat(d)}
+const IWIN=20,ILAG=40,OPEN_RUN=2,OPEN_P=.8,REST_RUN=6,BASE0=400,BASE1=600,HIST=IWIN+BASE1,ATT_LEARN=240,FV=2;
+/* Intent features (8 dims each): how hard each sensor is pressed now (last 100 ms) against 2-3 s earlier, and how
+   fast it is changing (against the 100 ms from 200 ms earlier). Pressure against a few seconds ago, not raw
+   pressure: moving the arm to another position (palm down, palm up, raised) shifts every sensor's level, and the
+   raw level made the still test's detector miss most attempts there. A fist or an open hand is learned only for
+   its first 1.2 s after the muscles start, because a held move looks like rest against 2-3 s earlier. Replayed
+   7 Dec on every still + moving pair: moving test after it is learned 11 -> 18 of 22 attempts (today's 8-attempt
+   test 2-3 -> 6), before it is learned 10 -> 15; still tests unchanged (28/39). */
+/* at(c,k): channel c, k samples before now. (off, the dev page's re-zero, cancels out against 2-3 s earlier) */
+function ifeat(at,off){const x=[],d=[];for(let c=0;c<8;c++){let s=0,p=0,b=0;for(let k=0;k<IWIN;k++){s+=at(c,k);p+=at(c,k+ILAG)}for(let k=BASE0;k<BASE1;k+=5)b+=at(c,k);x.push(s/IWIN-b/((BASE1-BASE0)/5));d.push((s-p)/IWIN)}return x.concat(d)}
 const rowsAt=(rows,i)=>(c,k)=>rows[i-1-k][1][c];
 /* intent training samples: every 50 ms over the same stretches */
 function iwindowsOf(rows,src,armRest){const out=[];
   blocksOf(rows).forEach((b,j)=>{const lab=armRest&&b.lab==='other'?'rest':b.lab;if(!LABS.includes(lab))return;
-    for(let i=Math.max(startOf(b,j,lab)+IWIN,IWIN+ILAG);i<=b.i1;i+=10)out.push({lab,x:ifeat(rowsAt(rows,i)).map(v=>Math.round(v*10)/10),fold:b.rep>=0?src+':'+b.rep:''})});
+    for(let i=Math.max(startOf(b,j,lab)+IWIN,HIST),i1=lab==='rest'?b.i1:Math.min(b.i1,(b.on===undefined?b.i0+FS:b.on)+ATT_LEARN);i<=i1;i+=10)out.push({lab,x:ifeat(rowsAt(rows,i)).map(v=>Math.round(v*10)/10),fold:b.rep>=0?src+':'+b.rep:''})});
   return out}
 const newIntent=()=>({P:null,armed:true,quiet:0,cand:null,run:0});
 /* Pause during arm moves: off. The user asked to remove it on 7 Dec: it held back real attempts made while the arm
@@ -341,7 +360,7 @@ function intentStep(S,m,x){S.gated=!!(GATE&&m.T&&dist2(m,x)>GATE_K*m.T);if(S.gat
 function intentCheck(rows,src,W,r){const B=blocksOf(rows);
   const reps=[...new Set(B.filter(b=>b.lab==='grip'||b.lab==='release').map(b=>b.rep))];if(reps.length<2)return r;
   for(const k of reps){const m=imodel(W.filter(w=>w.fold!==src+':'+k));if(!m)continue;const S=newIntent(),ev=[];
-    for(let i=IWIN+ILAG;i<rows.length;i+=10){const e=intentStep(S,m,ifeat(rowsAt(rows,i)));if(e)ev.push({i,lab:e})}
+    for(let i=HIST;i<rows.length;i+=10){const e=intentStep(S,m,ifeat(rowsAt(rows,i)));if(e)ev.push({i,lab:e})}
     for(const b of B){if(b.rep!==k||!LABS.includes(b.lab))continue;const e=ev.filter(v=>v.i>=b.i0&&v.i<b.i1);
       if(b.lab==='rest'){r.rest+=e.length;continue}
       r.moves++;const g=e.filter(v=>v.lab===b.lab);r.wrong+=e.length-g.length;if(g.length)r.hit++}}
@@ -369,10 +388,10 @@ async function trainFrom(names,add){
       const ar=/^# note: signal test, (moving|(light )?arm moves|light in arm positions)/m.test(txt);W=W.concat(windowsOf(rowsBy[n],n,ar));IW=IW.concat(iwindowsOf(rowsBy[n],n,ar))}
     const m=lda(W),im=imodel(IW);if(!m||!im)throw new Error('it needs rest plus fist or open hand');
     let ic=null;if(!add){ic={hit:0,moves:0,wrong:0,rest:0};for(const n of names)ic=intentCheck(rowsBy[n],n,IW,ic);if(!ic.moves)ic=null}
-    DM={...m,W,IW,im,ic,at:Date.now()};DI=newIntent();DCMD=null;dD2=[];dShown='';saveDM();return DM}
+    DM={...m,W,IW,im,ic,fv:FV,at:Date.now()};DI=newIntent();DCMD=null;dD2=[];dShown='';saveDM();return DM}
   catch(e){console.warn('training failed:',e);return null}}
 function saveDM(){try{DM?localStorage.setItem('fmg.detector',JSON.stringify(DM)):localStorage.removeItem('fmg.detector')}catch(e){}}
-function detect(){if(!DM||count<IWIN+ILAG)return;
+function detect(){if(!DM||count<HIST)return;
   const raw=[0,1,2,3,4,5,6,7].map(c=>{let s=0;for(let k=0;k<WIN;k++)s+=get(c,k);return s/WIN}),x=raw.map((v,c)=>v-(DM.off?DM.off[c]:0));
   dOff=Math.max(...raw)<Math.max(30,.15*Math.max(...DM.mu.rest));  // every sensor far below its trained rest level
   /* "band moved" check: squared Mahalanobis distance to the nearest trained class, median over 3 s.
@@ -387,7 +406,7 @@ function drawDet(){
   let word,cls='idle',msg='',bad=false;
   if(T){word='Paused';msg='Test running. Glove commands are paused.'}
   else if(!DM){word='Not trained';msg='Run the still test to start. It teaches the detector your fist and your open hand.'}
-  else if(!st||!st.connected||count<IWIN+ILAG){word='No band';msg='Waiting for the band…'}
+  else if(!st||!st.connected||count<HIST){word='No band';msg='Waiting for the band…'}
   else if(dOff){word='No contact';msg='The band is off or not touching the arm.';bad=true}
   else{word=DCMD?CMD[DCMD]:'Ready';if(DCMD)cls=DCMD==='grip'?'grip':'open';
     if(dD2.length>=60&&[...dD2].sort((a,b)=>a-b)[30]>=100){msg='The band has probably moved: run the still test again.';bad=true}
@@ -404,7 +423,15 @@ setInterval(()=>{const n=Math.min(count,5*FS);let txt='';
   if(n>=FS&&st&&st.connected){const z=[0,1,2,3,4,5,6,7].filter(c=>{for(let k=0;k<n;k++)if(get(c,k)>0)return false;return true}).map(c=>c+1);
     if(z.length&&z.length<8){const s=z.length>1;txt=`${s?'Sensors':'Sensor'} ${list(z)} ${s?'read':'reads'} nothing: nothing presses on ${s?'them':'it'}. Tighten the band there or put a hard bump (a coin, hot glue) behind ${s?'each one':'it'}.`}}
   $('#zwarn').textContent=txt;$('#zwarn').hidden=!txt},1000);
-try{const j=JSON.parse(localStorage.getItem('fmg.detector')||'null');if(j&&j.w&&j.W&&j.im&&j.IW){DM=j;$('#tmsg').textContent='Using the detector from the last still test. If the band has been off since, run the still test again.'}}catch(e){}
+try{const j=JSON.parse(localStorage.getItem('fmg.detector')||'null');if(j&&j.w&&j.W&&j.im&&j.IW&&j.fv===FV){DM=j;$('#tmsg').textContent='Using the detector from the last still test. If the band has been off since, run the still test again.'}}catch(e){}
+
+/* which hand the commands drive: the bridge's setting, shared with the console's dropdown. The laptop server has
+   no such setting, so there the panel stays hidden. */
+const HAND={servo:'Commands move the motor exoskeleton.',pneumatic:'Commands inflate and deflate the air glove.',both:'Commands go to the motor and the air glove.',off:'Commands are not sent to any hand.'};
+function showHand(b){$$('#hand [data-b]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.b===b)));$('#handp').textContent=HAND[b]||''}
+fetch('/api/config').then(r=>r.ok?r.json():null).then(c=>{if(!c||!c.backend)return;$('#hand').hidden=false;showHand(c.backend)}).catch(()=>{});
+$$('#hand [data-b]').forEach(x=>x.addEventListener('click',async()=>{const b=x.dataset.b;$('#handst').textContent='Saving…';
+  const r=await post('/api/config',{backend:b});$('#handst').textContent=r&&r.ok?'':'Not saved';if(r&&r.ok)showHand(b)}));
 
 /* stream */
 const es=new EventSource('/stream');
