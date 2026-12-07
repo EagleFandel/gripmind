@@ -204,12 +204,21 @@ def feed_bytes(buf):
     return buf
 
 
+def usb_candidate_ports():
+    """Probe only the FMG's Espressif USB identity or an explicit override."""
+    explicit = os.environ.get('FMG_PORT')
+    if explicit:
+        return [explicit]
+    return sorted(p for p in glob.glob('/dev/serial/by-id/*')
+                  if 'Espressif_' in os.path.basename(p))
+
+
 def usb_source():
-    """Probe tty ports for the ESP32 binary stream; read frames."""
+    """Probe FMG ports for the ESP32 binary stream; read frames."""
     global _usb_ser
     while True:
         ser = None
-        for port in sorted(glob.glob('/dev/ttyACM*') + glob.glob('/dev/ttyUSB*')):
+        for port in usb_candidate_ports():
             try:
                 s = serial.Serial(port, 115200, timeout=0.1, write_timeout=1)
                 s.reset_input_buffer()

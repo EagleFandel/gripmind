@@ -99,7 +99,19 @@ def write_reg(ser, sid, addr, data):
     ser.reset_input_buffer()
     ser.write(pkt)
     ser.flush()
-    time.sleep(0.003)
+    time.sleep(0.01)  # Give servo time to process
+
+
+def write_pos_speed(ser, sid, pos, speed):
+    """Write position and speed together - ST3215 needs both to move."""
+    params = bytes([0x2A, pos & 0xFF, (pos >> 8) & 0xFF,
+                    speed & 0xFF, (speed >> 8) & 0xFF])
+    pkt = bytes([0xFF, 0xFF, sid, len(params) + 2, INST_WRITE]) + params
+    pkt += bytes([checksum(pkt[2:])])
+    ser.reset_input_buffer()
+    ser.write(pkt)
+    ser.flush()
+    time.sleep(0.01)
 
 
 def read_reg(ser, sid, addr, nbytes):
@@ -112,23 +124,36 @@ def read_reg(ser, sid, addr, nbytes):
     return r[5:5 + nbytes]
 
 
+def candidate_ports():
+    """Only probe the known servo adapter; never poke FMG or Voloo ports."""
+    explicit = os.environ.get('SERVO_PORT')
+    if explicit:
+        return [explicit]
+    return [p for p in glob.glob('/dev/serial/by-id/*')
+            if '1a86_USB_Single_Serial' in os.path.basename(p)]
+
+
 def find_servo():
-    """Scan ttyACM*/ttyUSB* for the configured servo ID."""
+    """Scan likely servo ports for the configured servo ID at multiple bauds."""
     sid = _conf['servo_id']
-    for port in sorted(glob.glob('/dev/ttyACM*') + glob.glob('/dev/ttyUSB*')):
-        try:
-            ser = serial.Serial(port, _conf['baud'], timeout=0.05,
-                                write_timeout=0.5)
-        except Exception:
-            continue
-        try:
-            if ping(ser, sid):
-                _state['port'] = port
-                _state['error'] = None
-                return ser
-        except Exception:
-            pass
-        ser.close()
+    # URT2 and Waveshare both default to 1Mbps; try that first, then fallback
+    bauds = [_conf['baud'], 115200, 57600, 500000, 250000]
+    ports = candidate_ports()
+    for port in ports:
+        for baud in bauds:
+            try:
+                ser = serial.Serial(port, baud, timeout=0.08,
+                                    write_timeout=0.3)
+            except Exception:
+                continue
+            try:
+                if ping(ser, sid):
+                    _state['port'] = f'{port}@{baud}'
+                    _state['error'] = None
+                    return ser
+            except Exception:
+                pass
+            ser.close()
     _state['error'] = f'未找到舵机 ID={sid}'
     return None
 
@@ -213,8 +238,8 @@ def do_move(pos, raw=False):
             sid = _conf['servo_id']
             write_reg(_ser, sid, REG_TORQUE, [1])
             sp = int(_conf['speed'])
-            write_reg(_ser, sid, REG_GOAL_POS,
-                      [pos & 0xFF, (pos >> 8) & 0xFF, 0, 0, sp & 0xFF, (sp >> 8) & 0xFF])
+            # ST3215: write position(2B) + speed(2B) together
+            write_pos_speed(_ser, sid, pos, sp)
         except Exception as e:
             return f'写入失败: {e}'
     _state['target'] = pos
