@@ -39,17 +39,20 @@ Each channel is a voltage divider, FSR on GPIO1–8:
 
 On the RDK: `http://<RDK>:8082/live`. On a laptop with the band on USB: `python fmg/tools/fmg_live.py`, then `http://localhost:8090`. The dev tools are in the console, `http://<RDK>:8083/console`, under the hand controls (or alone at `/dev`, also on the laptop).
 
+**Language.** The page is in Chinese or English: the 中文 / EN switch at the top. The choice is kept in the browser; a first visit follows the browser's language.
+
+**No numbers on this page.** It says only whether the detector is ready. The check counts (attempts caught, false commands, what was missed) are on the dev page.
+
 **Keeping the detector.** After training, the page saves the detector in the browser and on the server (`fmg_detector.json` next to the server, not in git). A reload, another browser or the dev page gets it back, so the still test is only needed when the band goes back on. Have only one of them open while testing the hand: both send every glove command. The dev page has a switch to stop its own.
 
 1. **Still test** (about 45 s), every time the band goes on.
    - Arm resting on the table: rest, then 3 fists and 3 open hands, as far as you can.
    - When it ends, the detector trains.
-   - The page reports how many attempts a check caught.
+   - The page says whether the detector is ready, or to run the test again.
 2. **Moving test** (about 2 min), after the still test.
    - With the hand relaxed: turn the palm, bend the wrist, lift the arm, bend the elbow.
    - Then a fist and an open hand palm down, palm up and with the arm raised, and while turning the palm.
-   - It reports what the current detector caught and any false commands, then adds these moves to the detector.
-   - Run it again to see the difference.
+   - When it ends, these moves are added to the detector.
 
 Both tests are full effort. A weak hand still tries to close and open all the way, so the detector learns that.
 
