@@ -30,49 +30,57 @@ CONSOLE_PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>工程控制台</title>
+<title>GripMind 工程控制台</title>
 <style>
-:root{--bg:#f5f4ed;--ink:#1B365D;--ok:#2e7d32;--warn:#b26a00;--bad:#b3261e}
+/* warm look, the same as the FMG pages: paper, ink, clay = grip / close, sage = open */
+:root{--bg:#F5EFE6;--card:#FFFCF7;--line:#E7DCCC;--ink:#2E2621;--mute:#7C6E63;--clay:#C2593F;--sage:#4E7D66;--honey:#D9A441;
+  --ok:#4E7D66;--warn:#B57A1E;--bad:#9E2B22;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Source Han Serif SC","Songti SC",serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#26251f;font-family:system-ui,sans-serif}
-main{max-width:900px;margin:0 auto;padding:20px 16px 60px}
-h1{color:var(--ink);font-size:26px;margin:8px 0 2px}
-.sub{color:#6b675c;font-size:13px;margin-bottom:18px}
-.card{background:#fff;border:1px solid #ddd8c8;border-radius:10px;padding:16px;margin-bottom:14px}
-.card h2{margin:0 0 12px;font-size:17px;color:var(--ink)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px 60px}
+h1{font-family:var(--serif);font-size:28px;font-weight:600;margin:8px 0 4px}
+.sub{color:var(--mute);font-size:13px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(80,50,20,.05)}
+.card h2{margin:0 0 12px;font-family:var(--serif);font-size:20px;font-weight:600}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:8px}
-.big{flex:1;min-width:100px;padding:16px 6px;font-size:16px;color:#fff}
-.grip{background:var(--ok)}.open{background:#1565c0}.estop{background:var(--bad)}
-.hold{background:#7a6c3f}.torque{background:#8a8578}
-.small{padding:8px 14px;font-size:14px;background:#eceadf;color:#333}
-.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;background:#eceadf}
-.badge.on{background:var(--ok);color:#fff}.badge.error{background:var(--warn);color:#fff}
-.kv{font-family:ui-monospace,monospace;font-size:12px;color:#555}
-.hint{font-size:12px;color:#8a8578;margin-top:6px}
-select,input{font-family:ui-monospace,monospace;font-size:13px;padding:6px 8px;border:1px solid #c9c4b2;border-radius:6px;background:#fbfaf5}
-.chbar{display:flex;align-items:center;gap:8px;margin:2px 0;font-family:ui-monospace,monospace;font-size:11px}
-.chbar .n{width:28px;color:#555}
-.chbar .track{flex:1;height:10px;background:#e4e0d0;border-radius:5px;overflow:hidden}
-.chbar .fill{height:100%;background:var(--ink);transition:width .15s linear}
-.chbar .v{width:60px;text-align:right;color:#555}
-.posbig{font-size:48px;font-family:ui-monospace,monospace;color:var(--ink);line-height:1.1}
-.bar{height:12px;background:#e4e0d0;border-radius:6px;position:relative;margin-top:8px;cursor:pointer;touch-action:none}
-.bar .zone{position:absolute;top:0;height:100%;background:#c9d6c3;border-radius:6px}
-.bar .tgt{position:absolute;top:-4px;width:3px;height:20px;background:var(--warn);display:none}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;transition:filter .15s}
+button:hover{filter:brightness(1.08)}
+.big{flex:1;min-width:100px;padding:16px 6px;font-size:17px;font-weight:600;color:#fff}
+.grip{background:var(--clay)}.open{background:var(--sage)}.estop{background:var(--bad)}
+.hold{background:#8A7457}.torque{background:#A89C8C}
+.small{padding:8px 14px;font-size:14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.small:hover{border-color:var(--mute);filter:none}
+.badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;font-family:system-ui,sans-serif;font-weight:400;background:#F1EADF}
+.badge.on{background:var(--sage);color:#fff}.badge.error{background:var(--warn);color:#fff}
+.kv{font-family:ui-monospace,monospace;font-size:12px;color:var(--mute)}
+.hint{font-size:12px;color:var(--mute);margin-top:6px}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:2px}
+select,input{font-family:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.chbar{display:flex;align-items:center;gap:8px;margin:3px 0;font-family:ui-monospace,monospace;font-size:11px}
+.chbar .n{width:28px;color:var(--mute)}
+.chbar .track{flex:1;height:10px;background:#F1EADF;border-radius:5px;overflow:hidden}
+.chbar .fill{height:100%;background:#C98A4B;transition:width .15s linear}
+.chbar .v{width:60px;text-align:right;color:var(--mute)}
+.posbig{font-size:48px;font-family:var(--serif);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.bar{height:12px;background:#F1EADF;border-radius:6px;position:relative;margin-top:8px;cursor:pointer;touch-action:none}
+.bar .zone{position:absolute;top:0;height:100%;background:#D6E4DA;border-radius:6px}
+.bar .tgt{position:absolute;top:-4px;width:3px;height:20px;background:var(--honey);display:none}
 .bar .dot{position:absolute;top:-3px;width:7px;height:18px;border-radius:4px;background:var(--ink);transition:left .15s linear}
-#identifyPanel{border:1px solid var(--warn);background:#fff8e8;border-radius:8px;padding:10px;margin-top:10px}
+#identifyPanel{border:1px solid var(--honey);background:#FFF6E6;border-radius:10px;padding:10px;margin-top:10px}
 .log{font-family:ui-monospace,monospace;font-size:12px;max-height:110px;overflow-y:auto;margin-top:6px}
-.log div{padding:1px 0;border-bottom:1px dashed #e4e0d0}
-#trip{display:none;background:#fbe6e4;border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
+.log div{padding:1px 0;border-bottom:1px dashed var(--line)}
+#trip{display:none;background:#F8E3DE;border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#FFF8EE;padding:8px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
 .links{text-align:center;margin-top:10px;font-size:13px}
 .links a{color:var(--ink);margin:0 8px}
+.devwrap{max-width:1440px;margin:0 auto 40px;padding:0 16px}
+.devwrap h2{font-family:var(--serif);font-weight:600;font-size:22px;margin:10px 0 4px}
+.devwrap iframe{display:block;width:100%;height:1600px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 </style>
 </head>
 <body>
 <main>
-<h1>工程控制台</h1>
+<h1>GripMind 工程控制台</h1>
 <div class="sub">
 <span class="badge" id="b-fmg">FMG …</span>
 <span class="badge" id="b-servo">舵机 …</span>
@@ -169,13 +177,18 @@ select,input{font-family:ui-monospace,monospace;font-size:13px;padding:6px 8px;b
 <a href="/">← 返回演示页</a> · <a href="/experience">用户体验页</a> · 独立页面：<a id="l0" target="_blank">气动 :8080</a><a id="l1" target="_blank">舵机 :8081</a><a id="l2" target="_blank">FMG :8082</a>
 </div>
 </main>
+<section class="devwrap">
+<h2>FMG 检测开发</h2>
+<div class="hint" style="margin:0 0 8px">全部测试、实时波形、带标签录制、训练、调试开关（来自 FMG 桥接 :8082/dev，与用户页 :8082/live 共用同一个检测器）。</div>
+<iframe id="fmgdev" title="FMG dev"></iframe>
+</section>
 <div id="toast"></div>
 <script>
 let S = null, P_CONF = null, SV_CONF = null;
 let identifyQueue = [], identifyCurrent = null, identified = {};
 function toast(msg, bad) {
   const t = document.getElementById('toast');
-  t.textContent = msg; t.style.background = bad ? '#b3261e' : '#333'; t.style.opacity = 1;
+  t.textContent = msg; t.style.background = bad ? '#9E2B22' : '#2E2621'; t.style.opacity = 1;
   setTimeout(() => t.style.opacity = 0, 2500);
 }
 async function proxy(port, path, body) {
@@ -327,7 +340,7 @@ function renderFmgChannels(mv) {
   document.getElementById('channels').innerHTML = mv.map((v, i) =>
     `<div class="chbar"><span class="n">ch${i+1}</span><div class="track"><div class="fill" style="width:${Math.min(100, v/top*100)}%"></div></div><span class="v">${Math.round(v)} mV</span></div>`).join('');
 }
-const fmgEvents = new EventSource('/stream');
+const fmgEvents = new EventSource(location.protocol + '//' + location.hostname + ':8082/stream');  // the bridge's stream: this server has none
 fmgEvents.onmessage = e => {
   const m = JSON.parse(e.data);
   for (const row of m.s) {
@@ -399,6 +412,12 @@ Promise.all([proxy(8080, '/api/config'), proxy(8081, '/api/config')]).then(([p, 
   }
   updateServoZone();
   updatePneuBindings();
+});
+/* FMG dev tools, served by the bridge so they share the detector with the user page (same origin, :8082) */
+document.getElementById('fmgdev').src = location.protocol + '//' + location.hostname + ':8082/dev?embed=1';
+addEventListener('message', e => {
+  if (e.origin.endsWith(':8082') && e.data && e.data.fmgDevHeight)
+    document.getElementById('fmgdev').style.height = (e.data.fmgDevHeight + 4) + 'px';
 });
 refresh();
 setInterval(refresh, 500);
@@ -677,7 +696,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 body = CONSOLE_PAGE.encode('utf-8')
             self._html(body)
-        elif path == '/console':
+        elif path.rstrip('/') in ('/console', '/console.html'):
             self._html(CONSOLE_PAGE.encode('utf-8'))
         elif path == '/experience':
             self._html(EXPERIENCE_PAGE.encode('utf-8'))
