@@ -543,6 +543,13 @@ class Handler(BaseHTTPRequestHandler):
             self._serve_file('fmg_live.html', 'text/html; charset=utf-8')
         elif path in ('/dev', '/dev.html'):
             self._serve_file('fmg_dev.html', 'text/html; charset=utf-8')
+        elif path.rstrip('/') in ('/console', '/console.html'):
+            # the console is panel.py on :8083, not this server: send the browser there
+            host = (self.headers.get('Host') or 'localhost').rsplit(':', 1)[0]
+            self.send_response(302)
+            self.send_header('Location', f'http://{host}:8083/console')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
         elif path in ('/wiring', '/wiring.html'):
             self._serve_file('wiring.html', 'text/html; charset=utf-8')
         elif path == '/stream':
