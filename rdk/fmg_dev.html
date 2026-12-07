@@ -547,7 +547,7 @@ async function trainFrom(names,add){
     DM={...m,W,IW,im,fv:FV,src:[...new Set(W.map(w=>w.fold.split(':')[0]).filter(Boolean))],n:Object.fromEntries(m.labs.map(L=>[L,W.filter(w=>w.lab===L).length])),cv:crossCheck(W),ic,at:Date.now(),off:new Array(8).fill(0)};
     DP=null;DI=newIntent();DCMD=null;dLog=[];dD2=[];dShown='';saveDM();showDM();$('#dmsg').textContent='';return DM}
   catch(e){$('#dmsg').textContent='Could not train: '+e.message;return null}}
-function saveDM(){try{DM?localStorage.setItem('fmg.detector',JSON.stringify(DM)):localStorage.removeItem('fmg.detector')}catch(e){}}
+function saveDM(){try{DM?localStorage.setItem('fmg.detector',JSON.stringify(DM)):localStorage.removeItem('fmg.detector')}catch(e){}post('/api/detector',DM||{})}
 function showDM(){
   if(!DM){$('#dinfo').textContent='Not trained.';$('#dprobs').hidden=true;dShown='';return}
   const t=new Date(DM.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
@@ -609,7 +609,11 @@ $('#dgatec').checked=GATE;
 $('#dgatec').addEventListener('change',e=>{GATE=e.target.checked;try{localStorage.setItem('fmg.gate2',GATE?'1':'0')}catch(_){}})
 $('#dquick').addEventListener('change',e=>{QUICK=e.target.checked;try{localStorage.setItem('fmg.quick',QUICK?'1':'0')}catch(_){}})
 $('#dclear').addEventListener('click',()=>{DM=null;DP=null;DI=null;DCMD=null;dLog=[];saveDM();showDM();$('#dmsg').textContent=''});
-try{const j=JSON.parse(localStorage.getItem('fmg.detector')||'null');if(j&&j.w&&j.W&&j.im&&j.fv===FV){DM=j;DM.off=DM.off||new Array(8).fill(0);DM.src=DM.src||[...new Set(DM.W.map(w=>w.fold.split(':')[0]).filter(Boolean))];DM.n=DM.n||Object.fromEntries(DM.labs.map(L=>[L,DM.W.filter(w=>w.lab===L).length]));if(DM.ic&&DM.ic.lat===undefined)DM.ic.lat=null;showDM();$('#dmsg').textContent='Restored the last detector. If the band has been off since, train again.'}else if(j)$('#dmsg').textContent='The detector was updated: run the Full test to train it again.'}catch(e){}
+function restoreDM(j){if(j&&j.w&&j.W&&j.im&&j.fv===FV){DM=j;DM.off=DM.off||new Array(8).fill(0);DM.src=DM.src||[...new Set(DM.W.map(w=>w.fold.split(':')[0]).filter(Boolean))];DM.n=DM.n||Object.fromEntries(DM.labs.map(L=>[L,DM.W.filter(w=>w.lab===L).length]));if(DM.ic&&DM.ic.lat===undefined)DM.ic.lat=null;showDM();$('#dmsg').textContent='Restored the last detector. If the band has been off since, train again.'}else if(j)$('#dmsg').textContent='The detector was updated: run the Full test to train it again.'}
+try{restoreDM(JSON.parse(localStorage.getItem('fmg.detector')||'null'))}catch(e){}
+/* the server keeps a copy too (the user page's or this page's last training): use it when it is newer */
+fetch('/api/detector').then(r=>r.ok?r.json():null).then(j=>{if(!T&&j&&j.fv===FV&&(!DM||j.at>DM.at)){restoreDM(j);try{localStorage.setItem('fmg.detector',JSON.stringify(j))}catch(e){}}
+  else if(DM&&(!j||!(j.at>=DM.at)))fetch('/api/detector',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(DM)}).catch(()=>{})}).catch(()=>{});  // this browser's is newer: give the server a copy
 
 /* stream: the same SSE and recording API on the RDK bridge (fmg_bridge.py) and the laptop server (fmg_live.py) */
 const es=new EventSource('/stream');

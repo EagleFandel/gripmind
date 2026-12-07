@@ -36,6 +36,7 @@ import serial
 BASE = os.path.dirname(os.path.abspath(__file__))
 CONF_PATH = os.path.join(BASE, 'fmg_config.json')
 REC_DIR = os.path.join(BASE, 'recordings')
+DET_FILE = os.path.join(BASE, 'fmg_detector.json')  # the pages' trained detector, so a reload or another browser keeps it
 
 SERVO_API = 'http://127.0.0.1:8081/api/macro'
 PNEU_API = 'http://127.0.0.1:8080/api/macro'
@@ -572,6 +573,12 @@ class Handler(BaseHTTPRequestHandler):
             self._json(_conf)
         elif path == '/api/recordings':
             self._json(recordings())
+        elif path == '/api/detector':
+            if os.path.isfile(DET_FILE):
+                with open(DET_FILE, 'rb') as fh:
+                    self._send(fh.read(), 'application/json')
+            else:
+                self._json({'ok': False, 'error': 'no detector'}, 404)
         elif re.fullmatch(r'/recordings/[0-9-]+\.csv', path):
             fp = os.path.join(REC_DIR, os.path.basename(path))
             if os.path.isfile(fp):
@@ -601,6 +608,16 @@ class Handler(BaseHTTPRequestHandler):
             if 'backend' in body and body['backend'] in ('servo', 'pneumatic', 'both', 'off'):
                 _conf['backend'] = body['backend']
                 save_conf()
+            self._json({'ok': True})
+        elif path == '/api/detector':
+            # the pages send the whole detector after training ({} to clear it)
+            if isinstance(body, dict) and body.get('im'):
+                tmp = DET_FILE + '.tmp'
+                with open(tmp, 'w') as fh:
+                    json.dump(body, fh)
+                os.replace(tmp, DET_FILE)
+            elif os.path.isfile(DET_FILE):
+                os.remove(DET_FILE)
             self._json({'ok': True})
         elif path == '/api/label':
             if body.get('label') in LABELS:

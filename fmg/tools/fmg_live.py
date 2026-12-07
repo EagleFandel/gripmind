@@ -32,6 +32,7 @@ except ImportError:  # only needed for USB; --ble works without it
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REC_DIR = os.path.join(HERE, "recordings")
+DET_FILE = os.path.join(HERE, "fmg_detector.json")  # the pages' trained detector, so a reload or another browser keeps it
 PAGE = os.path.join(HERE, "..", "..", "rdk", "fmg_live.html")  # the same pages the RDK bridge serves at /live
 DEV_PAGE = os.path.join(HERE, "..", "..", "rdk", "fmg_dev.html")  # and /dev
 SYNC, FRAME, KEEP = b"\xAA\x55", 20, 200 * 120  # keep two minutes in memory
@@ -243,6 +244,12 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(LINK.status())
         elif path == "/api/recordings":
             self.reply(recordings())
+        elif path == "/api/detector":
+            if os.path.isfile(DET_FILE):
+                with open(DET_FILE, "rb") as fh:
+                    self.reply(fh.read())
+            else:
+                self.reply({"error": "no detector"}, code=404)
         elif re.fullmatch(r"/recordings/[0-9-]+\.csv", path):
             fp = os.path.join(REC_DIR, os.path.basename(path))
             if os.path.isfile(fp):
@@ -262,6 +269,14 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/api/cmd" and body.get("c") == "s":
             LINK.send("s")
+            self.reply({"ok": True})
+        elif path == "/api/detector":  # the pages send the whole detector after training ({} to clear it)
+            if isinstance(body, dict) and body.get("im"):
+                with open(DET_FILE + ".tmp", "w") as fh:
+                    json.dump(body, fh)
+                os.replace(DET_FILE + ".tmp", DET_FILE)
+            elif os.path.isfile(DET_FILE):
+                os.remove(DET_FILE)
             self.reply({"ok": True})
         elif path == "/api/label" and body.get("label") in LABELS:
             LINK.label = body["label"]

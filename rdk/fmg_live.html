@@ -99,7 +99,6 @@ button:focus-visible{outline:3px solid var(--honey);outline-offset:3px}
 .sl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 .sl b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .sen canvas{width:100%;height:46px;display:block;margin-top:4px}
-.zwarn{margin:12px 0 0;color:var(--bad);font-weight:600;font-size:15px}
 footer{padding:18px max(3vw,24px) 26px;font-size:14px;color:var(--mute);text-align:center}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:920px){main{display:flex;flex-direction:column;align-items:stretch}
@@ -117,7 +116,7 @@ footer{padding:18px max(3vw,24px) 26px;font-size:14px;color:var(--mute);text-ali
     <div class="cue" id="cue" hidden><canvas id="cuefig" aria-hidden="true"></canvas><div><span class="k" id="cuek">Still test</span><b id="cuet">Get ready</b><button class="ghost" id="tstop">Stop test</button></div><div class="count" id="cues"></div><div class="prog"><i id="cuep"></i></div></div>
     <div class="panel hero"><div class="orb idle" id="orb"><span class="ring r1"></span><span class="ring r2"></span><small id="orbk"></small><b id="orbw">Not trained</b></div><p class="hmsg" id="hmsg" aria-live="polite">Run the still test to start.</p></div>
     <div class="panel" id="tres" hidden><h3 id="tsum"></h3><p id="tacc"></p></div>
-    <div class="panel senp"><div class="ptitle"><b>Sensors</b><span>last 10 seconds</span></div><div class="sens" id="lanes"></div><p class="zwarn" id="zwarn" hidden></p></div>
+    <div class="panel senp"><div class="ptitle"><b>Sensors</b><span>last 10 seconds</span></div><div class="sens" id="lanes"></div></div>
   </section>
   <aside>
     <div class="panel hand" id="hand" hidden>
@@ -246,21 +245,13 @@ const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Mat
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 const sdev=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)*(x-m))))};
 const list=a=>a.length<2?String(a[0]):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-/* a sensor responds when a fist or an open hand moves it 50 mV or more, 10x its noise at rest */
-function sensorLine(t){
-  const weak=[...Array(8).keys()].filter(c=>{const rest=med(t.rest[c]),noise=Math.max(1,sdev(t.noise[c]));
-    const best=Math.max(Math.abs(avg(t.fist.map(h=>h[c]))-rest),Math.abs(avg(t.open.map(h=>h[c]))-rest));return !(best>=50&&best/noise>=10)}).map(c=>c+1);
-  if(!weak.length)return 'All 8 sensors respond.';
-  if(weak.length===8)return 'No sensor responded: tighten the band and run the still test again.';
-  const s=weak.length>1;
-  return `${s?'Sensors':'Sensor'} ${list(weak)} barely ${s?'respond':'responds'}. The detector works with the rest, but it is steadier if you tighten the band over ${s?'them':'it'} or put a hard bump (a coin, hot glue) behind ${s?'each one':'it'}, then run the still test again.`}
 async function stillReport(t,name){
   showRes('Training the detector…','');
   const m=await trainFrom([name],false);
   if(!m){showRes('The detector could not be trained.','Run the still test again, with clear fists and open hands.');return}
   const ic=m.ic,good=!ic||ic.hit>=ic.moves-1&&ic.wrong+ic.rest<=1;
   showRes(good?'Detector ready.':'Detector trained, but it is not reliable yet.',
-    (ic?`Checked on a fist and an open hand it had not trained on: ${ic.hit} of ${ic.moves} attempts caught, ${ic.wrong+ic.rest} false command${ic.wrong+ic.rest===1?'':'s'}. `:'')+sensorLine(t)+
+    (ic?`Checked on a fist and an open hand it had not trained on: ${ic.hit} of ${ic.moves} attempts caught, ${ic.wrong+ic.rest} false command${ic.wrong+ic.rest===1?'':'s'}.`:'')+
     (good?' Next: the moving test.':' Make each fist and open hand clear, then run the still test again.'))}
 async function moveReport(t,name){
   showRes('Checking the moving test…','');
@@ -390,7 +381,8 @@ async function trainFrom(names,add){
     let ic=null;if(!add){ic={hit:0,moves:0,wrong:0,rest:0};for(const n of names)ic=intentCheck(rowsBy[n],n,IW,ic);if(!ic.moves)ic=null}
     DM={...m,W,IW,im,ic,fv:FV,at:Date.now()};DI=newIntent();DCMD=null;dD2=[];dShown='';saveDM();return DM}
   catch(e){console.warn('training failed:',e);return null}}
-function saveDM(){try{DM?localStorage.setItem('fmg.detector',JSON.stringify(DM)):localStorage.removeItem('fmg.detector')}catch(e){}}
+/* the detector is kept in this browser and on the server, so a reload, another browser or the dev page gets it back */
+function saveDM(){try{DM?localStorage.setItem('fmg.detector',JSON.stringify(DM)):localStorage.removeItem('fmg.detector')}catch(e){}post('/api/detector',DM||{})}
 function detect(){if(!DM||count<HIST)return;
   const raw=[0,1,2,3,4,5,6,7].map(c=>{let s=0;for(let k=0;k<WIN;k++)s+=get(c,k);return s/WIN}),x=raw.map((v,c)=>v-(DM.off?DM.off[c]:0));
   dOff=Math.max(...raw)<Math.max(30,.15*Math.max(...DM.mu.rest));  // every sensor far below its trained rest level
@@ -417,13 +409,11 @@ function drawDet(){
   const fire=now<fireUntil,key=word+cls+msg+fire;if(key===dShown)return;dShown=key;
   $('#orb').className='orb '+cls+(fire?' fire':'');$('#orbw').textContent=word;$('#orbk').textContent=cls==='idle'?'':'Glove command';
   $('#hmsg').textContent=msg;$('#hmsg').classList.toggle('bad',bad)}
-/* sensors with no pressure: 0 mV for the last 5 s while others read something. An FSR402 reads exactly 0 until it is
-   pressed (7 Dec: 4 of 8 read 0 through a whole calibration although the band was on). */
-setInterval(()=>{const n=Math.min(count,5*FS);let txt='';
-  if(n>=FS&&st&&st.connected){const z=[0,1,2,3,4,5,6,7].filter(c=>{for(let k=0;k<n;k++)if(get(c,k)>0)return false;return true}).map(c=>c+1);
-    if(z.length&&z.length<8){const s=z.length>1;txt=`${s?'Sensors':'Sensor'} ${list(z)} ${s?'read':'reads'} nothing: nothing presses on ${s?'them':'it'}. Tighten the band there or put a hard bump (a coin, hot glue) behind ${s?'each one':'it'}.`}}
-  $('#zwarn').textContent=txt;$('#zwarn').hidden=!txt},1000);
-try{const j=JSON.parse(localStorage.getItem('fmg.detector')||'null');if(j&&j.w&&j.W&&j.im&&j.IW&&j.fv===FV){DM=j;$('#tmsg').textContent='Using the detector from the last still test. If the band has been off since, run the still test again.'}}catch(e){}
+const okDM=j=>!!(j&&j.w&&j.W&&j.im&&j.IW&&j.fv===FV);
+function useDM(j){DM=j;DI=newIntent();DCMD=null;dD2=[];dShown='';$('#tmsg').textContent='Using the detector from your last still test. If the band has been off since, run the still test again.'}
+try{const j=JSON.parse(localStorage.getItem('fmg.detector')||'null');if(okDM(j))useDM(j)}catch(e){}
+fetch('/api/detector').then(r=>r.ok?r.json():null).then(j=>{if(!T&&okDM(j)&&(!DM||j.at>DM.at)){useDM(j);try{localStorage.setItem('fmg.detector',JSON.stringify(j))}catch(e){}}
+  else if(DM&&(!j||!(j.at>=DM.at)))post('/api/detector',DM)}).catch(()=>{});  // this browser's is newer: give the server a copy
 
 /* which hand the commands drive: the bridge's setting, shared with the console's dropdown. The laptop server has
    no such setting, so there the panel stays hidden. */
