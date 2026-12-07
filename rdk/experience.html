@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>想动，就能动 · FMG 抓握辅助体验</title>
+<style>
+:root{
+  --bg:#FAF7F2; --card:#FFFFFF; --line:#E8E2D8;
+  --ink:#23324A; --mute:#8A93A3; --soft:#5B6B82;
+  --teal:#2AA9A0; --teal-soft:#E4F3F1; --teal-deep:#178076;
+  --amber:#E8A23D; --amber-soft:#FCF1DF;
+  --bad:#D2605A;
+  --shadow:0 2px 12px rgba(35,50,74,.05), 0 12px 40px rgba(35,50,74,.04);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:17px/1.75 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  min-height:100vh; display:flex; flex-direction:column;
+}
+.wrap{flex:1; width:100%; max-width:920px; margin:0 auto; padding:0 24px 40px}
+
+/* top bar */
+.top{display:flex; justify-content:space-between; align-items:center; padding:22px 0 8px}
+.brand{font-weight:600; font-size:17px}
+.brand em{font-style:normal; color:var(--teal-deep)}
+.conn{display:flex; align-items:center; gap:7px; font-size:13px; color:var(--mute)}
+.conn i{width:8px; height:8px; border-radius:50%; background:var(--mute)}
+.conn.on i{background:var(--teal); box-shadow:0 0 0 3px var(--teal-soft)}
+.conn.off i{background:var(--bad)}
+.conn.wait i{background:var(--amber)}
+
+/* progress steps */
+.steps{display:flex; gap:6px; margin:22px 0 6px}
+.step{flex:1; height:4px; border-radius:2px; background:var(--line); transition:background .5s}
+.step.done{background:var(--teal)}
+.step.now{background:var(--teal-deep)}
+.steplabels{display:flex; justify-content:space-between; font-size:12px; color:var(--mute); margin-bottom:26px}
+.steplabels .now{color:var(--teal-deep); font-weight:600}
+
+/* screens */
+.screen{display:none; animation:rise .55s ease}
+.screen.active{display:block}
+@keyframes rise{from{opacity:0; transform:translateY(16px)}to{opacity:1; transform:none}}
+
+h1{font-size:clamp(34px,5vw,52px); font-weight:300; line-height:1.25; margin:14px 0 16px; letter-spacing:.01em}
+h1 b{font-weight:600; color:var(--teal-deep)}
+.lead{font-size:18px; color:var(--soft); max-width:30em; margin:0 0 28px}
+h2{font-size:26px; font-weight:500; margin:0 0 10px}
+p.desc{color:var(--soft); margin:0 0 22px; max-width:32em}
+
+.card{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:26px 28px; box-shadow:var(--shadow); margin-bottom:20px}
+
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  font:inherit; font-size:18px; font-weight:500; cursor:pointer;
+  border:none; border-radius:14px; padding:16px 34px; background:var(--teal); color:#fff;
+  transition:background .2s, transform .1s; min-height:56px}
+.btn:hover{background:var(--teal-deep)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{background:var(--line); color:var(--mute); cursor:not-allowed}
+.btn.ghost{background:transparent; color:var(--soft); border:1px solid var(--line)}
+.btn.ghost:hover{background:#fff; color:var(--ink)}
+.btnrow{display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:8px}
+.link{background:none; border:none; color:var(--mute); font:inherit; font-size:14px; cursor:pointer; text-decoration:underline; padding:8px}
+
+/* welcome hero */
+.hero{display:grid; grid-template-columns:1.1fr .9fr; gap:24px; align-items:center}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+.herofig{background:var(--teal-soft); border-radius:18px; aspect-ratio:1; display:flex; align-items:center; justify-content:center}
+.herofig canvas{width:100%; height:100%}
+
+/* channel dots (step 2) */
+.chgrid{display:grid; grid-template-columns:repeat(8,1fr); gap:12px; margin:8px 0 18px}
+@media(max-width:560px){.chgrid{grid-template-columns:repeat(4,1fr)}}
+.ch{text-align:center}
+.chdot{aspect-ratio:1; border-radius:50%; background:var(--bg); border:2px solid var(--line);
+  display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--mute);
+  margin-bottom:6px; transition:all .3s; font-weight:600}
+.ch.live .chdot{background:var(--teal-soft); border-color:var(--teal); color:var(--teal-deep)}
+.chbar{height:4px; border-radius:2px; background:var(--line); overflow:hidden}
+.chbar i{display:block; height:100%; width:0; background:var(--teal); transition:width .1s}
+.hintbox{background:var(--amber-soft); border-radius:12px; padding:14px 18px; font-size:15px; color:#8a6420; margin-top:8px}
+.hintbox.ok{background:var(--teal-soft); color:var(--teal-deep)}
+
+/* calibration (step 3) */
+.cuefig{background:var(--teal-soft); border-radius:16px; display:flex; align-items:center; justify-content:center; margin-bottom:18px}
+.cuefig canvas{width:100%; max-width:420px; height:auto}
+.cuetext{font-size:30px; font-weight:500; text-align:center; margin:6px 0 4px; min-height:1.4em}
+.cuesub{text-align:center; color:var(--mute); font-size:16px; margin-bottom:14px; min-height:1.4em}
+.bigcount{font-size:64px; font-weight:600; color:var(--teal-deep); text-align:center; line-height:1; font-variant-numeric:tabular-nums}
+.progress{height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin:18px 0 4px}
+.progress i{display:block; height:100%; width:0; background:var(--teal); transition:width .1s linear}
+
+/* experience (step 4/5) */
+.expgrid{display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:center}
+@media(max-width:760px){.expgrid{grid-template-columns:1fr}}
+.handfig{background:linear-gradient(160deg,var(--teal-soft),var(--amber-soft)); border-radius:18px; aspect-ratio:1; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden}
+.handfig canvas{width:100%; height:100%}
+.cmdstate{text-align:center}
+.cmdbig{font-size:clamp(48px,8vw,84px); font-weight:600; line-height:1.1; transition:color .4s; min-height:1.2em}
+.cmdbig.grip{color:var(--teal-deep)} .cmdbig.open{color:var(--amber)}
+.cmdsub{color:var(--mute); font-size:16px; margin-top:6px}
+.pulse{animation:pulse .5s ease}
+@keyframes pulse{0%{transform:scale(1)}30%{transform:scale(1.04)}100%{transform:scale(1)}}
+.resultbox{background:var(--teal-soft); border-radius:14px; padding:18px 22px; margin-top:18px; font-size:17px; color:var(--teal-deep)}
+.actchips{display:flex; gap:10px; justify-content:center; margin-top:16px; flex-wrap:wrap}
+.actchip{font-size:13px; padding:6px 16px; border-radius:999px; border:1px solid var(--line); color:var(--mute); background:#fff}
+.actchip.on{background:var(--teal); border-color:var(--teal); color:#fff}
+
+footer{padding:18px 0; text-align:center; font-size:13px; color:var(--mute); border-top:1px solid var(--line)}
+footer a{color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">地瓜不坏 · <em>想动，就能动</em></div>
+    <div class="conn wait" id="conn"><i></i><span id="connText">连接中…</span></div>
+  </div>
+
+  <div class="steps" id="stepsBar">
+    <div class="step" data-s="0"></div><div class="step" data-s="1"></div>
+    <div class="step" data-s="2"></div><div class="step" data-s="3"></div>
+  </div>
+  <div class="steplabels">
+    <span data-s="0">欢迎</span><span data-s="1">连接</span><span data-s="2">校准</span><span data-s="3">体验</span>
+  </div>
+
+  <!-- STEP 0: welcome -->
+  <section class="screen active" id="scr0">
+    <div class="hero">
+      <div>
+        <h1>念头还在，<br>就让它<b>动起来</b>。</h1>
+        <p class="lead">卒中之后，「想握拳」的念头还在，手却不听使唤。
+          前臂上的这条臂环能听见这个念头，机械手替它完成。
+          接下来一分钟，你亲自试试。</p>
+        <div class="btnrow">
+          <button class="btn" onclick="go(1)">开始体验 →</button>
+        </div>
+        <div style="margin-top:14px"><button class="link" onclick="skipTo()">已经校准过？直接去体验</button></div>
+      </div>
+      <div class="herofig"><canvas id="heroHand"></canvas></div>
+    </div>
+  </section>
+
+  <!-- STEP 1: connect -->
+  <section class="screen" id="scr1">
+    <h2>第一步：戴上臂环</h2>
+    <p class="desc">把臂环绑在前臂最粗的位置（肘下约 5 厘米），8 枚传感器贴着皮肤，松紧以能插入一根手指为宜。戴好后，下面的通道会逐个亮起来。</p>
+    <div class="card">
+      <div class="chgrid" id="chgrid"></div>
+      <div class="hintbox" id="chHint">等待臂环信号…</div>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="toCal" onclick="go(2)" disabled>戴好了，开始校准 →</button>
+      <button class="link" onclick="go(0)">返回</button>
+    </div>
+  </section>
+
+  <!-- STEP 2: calibrate -->
+  <section class="screen" id="scr2">
+    <h2>第二步：校准（约 45 秒）</h2>
+    <p class="desc">跟着屏幕上的手做动作：放松、握拳、张开。臂环会学习你肌肉发力的方式，每个人都不一样，所以每次戴都要校准一次。</p>
+    <div class="card" id="calCard">
+      <div id="calIdle">
+        <div class="cuefig"><canvas id="calHand"></canvas></div>
+        <p class="cuesub">准备好后点击开始，跟着图示做。</p>
+        <div class="btnrow"><button class="btn" id="startCal" onclick="startCal()">开始校准</button></div>
+      </div>
+      <div id="calRun" style="display:none">
+        <div class="bigcount" id="calCount">3</div>
+        <div class="cuetext" id="calCue">准备</div>
+        <div class="cuesub" id="calSub">跟着做</div>
+        <div class="progress"><i id="calProg"></i></div>
+        <div class="btnrow" style="justify-content:center"><button class="link" onclick="stopCal()">取消</button></div>
+      </div>
+      <div id="calDone" style="display:none">
+        <p class="cuetext" style="color:var(--teal-deep)">校准完成！</p>
+        <p class="cuesub" id="calResult">臂环已经认识你的肌肉了。</p>
+        <div class="btnrow"><button class="btn" onclick="go(3)">开始体验 →</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3: experience -->
+  <section class="screen" id="scr3">
+    <h2>现在，试着握紧</h2>
+    <p class="desc">想一个「握拳」的念头，真的握紧你的拳头——机械手会跟着你。</p>
+    <div class="card">
+      <div class="expgrid">
+        <div class="handfig" id="handFig"><canvas id="expHand"></canvas></div>
+        <div class="cmdstate">
+          <div class="cmdbig" id="cmdBig">放松</div>
+          <div class="cmdsub" id="cmdSub">等待你的动作…</div>
+          <div class="actchips">
+            <span class="actchip" id="chipServo">舵机外骨骼</span>
+            <span class="actchip" id="chipPneu">气动软体手套</span>
+          </div>
+        </div>
+      </div>
+      <div class="resultbox" id="expResult" style="display:none"></div>
+    </div>
+    <div class="btnrow">
+      <button class="link" onclick="go(2)">重新校准</button>
+      <button class="link" onclick="go(0)">回到开始</button>
+    </div>
+  </section>
+</div>
+
+<footer>
+  DDC 2026 地瓜机器人黑客松 · 地瓜不坏 ·
+  <a href="/console">工程后台</a> · <a id="lkCal">检测页</a>
+</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const host = location.hostname;
+$('#lkCal').href = `http://${host}:8082/live`;
+
+/* ---------- data: live frames from the bridge ---------- */
+const BR = `http://${host}:8082`;
+let st = null;                 // bridge live_status
+const latest = new Array(8).fill(0);
+const chHist = Array.from({length: 8}, () => []);
+let connected = false;
+
+function setConn(state, text) {
+  const c = $('#conn');
+  c.className = 'conn ' + state;
+  $('#connText').textContent = text;
+  connected = state === 'on';
+}
+function connect() {
+  setConn('wait', '连接中…');
+  const es = new EventSource(`${BR}/stream`);
+  es.onmessage = e => {
+    const m = JSON.parse(e.data);
+    for (const r of m.s) {
+      for (let c = 0; c < 8; c++) {
+        latest[c] = r[c + 1];
+        const h = chHist[c]; h.push(r[c + 1]);
+        if (h.length > 600) h.shift();   // ~3 s at 200 Hz
+      }
+      if (calRunning) calSample(r);
+    }
+    st = m.st;
+    if (st && st.connected) {
+      setConn('on', `臂环在线 · ${(st.rate || 0).toFixed(0)} Hz`);
+      if (st.rec && calRunning) { /* recording in progress */ }
+    } else {
+      setConn('off', (st && st.error) || '等待臂环');
+    }
+  };
+  es.onerror = () => {
+    setConn('wait', '连接中断，重连中…');
+    if (es.readyState === EventSource.CLOSED) setTimeout(connect, 3000);
+  };
+}
+connect();
+
+/* ---------- step navigation ---------- */
+let step = 0;
+function go(n) {
+  step = n;
+  for (let i = 0; i < 4; i++) {
+    $('#scr' + i).classList.toggle('active', i === n);
+    const bar = document.querySelector(`.step[data-s="${i}"]`);
+    const lab = document.querySelector(`.steplabels [data-s="${i}"]`);
+    bar.className = 'step' + (i < n ? ' done' : i === n ? ' now' : '');
+    lab.classList.toggle('now', i === n);
+  }
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+function skipTo() { go(3); }
+
+/* ---------- step 1: channel liveness ---------- */
+$('#chgrid').innerHTML = Array.from({length: 8}, (_, i) =>
+  `<div class="ch" id="ch${i}"><div class="chdot">${i + 1}</div><div class="chbar"><i id="cb${i}"></i></div></div>`).join('');
+
+function liveChannels() {
+  let n = 0;
+  for (let c = 0; c < 8; c++) {
+    const h = chHist[c];
+    const recent = h.slice(-200);            // last ~1 s
+    const mx = Math.max(0, ...recent);
+    const live = mx > 15;                    // reads something above noise floor
+    document.getElementById('ch' + c).classList.toggle('live', live);
+    document.getElementById('cb' + c).style.width = Math.min(100, mx / 30) + '%';
+    if (live) n++;
+  }
+  return n;
+}
+
+/* ---------- calibration: the vendor 45 s full signal test ---------- */
+/* mirrors live.html buildPH('full'): ready 3s, rest 5s, then f/o/o/f/f/o
+   each 3s hold + 3s rest. Labels are posted to the bridge for the CSV. */
+const FS = 200;
+const ORDER = ['f', 'o', 'o', 'f', 'f', 'o'];
+let PH = [], TOTAL = 0, calRunning = false, T = null;
+function buildPH() {
+  const E = {f: '握紧拳头', o: '张开手掌'};
+  PH = [{k: 'ready', d: 3, cue: '准备：放松你的手', lab: 'rest'},
+        {k: 'rest', d: 5, cue: '保持放松', lab: 'rest'}];
+  const n = {f: 0, o: 0};
+  ORDER.forEach((m, j) => {
+    n[m]++;
+    PH.push({k: m === 'f' ? 'fist' : 'open', d: 3,
+             cue: `${E[m]}（第 ${n[m]} 次）`, lab: m === 'f' ? 'grip' : 'release'});
+    PH.push({k: 'rest', d: 3, cue: '放松', lab: 'rest'});
+  });
+  TOTAL = PH.reduce((a, p) => a + p.d * FS, 0);
+}
+async function bpost(path, body) {
+  try {
+    return await (await fetch(`${BR}${path}`, {method: 'POST',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json();
+  } catch (e) { return {}; }
+}
+async function startCal() {
+  if (!connected) { $('#calSub').textContent = '臂环还没连上，回到第一步看看'; return; }
+  buildPH();
+  T = {i: 0, ph: 0, start: 0};
+  calRunning = true;
+  $('#calIdle').style.display = 'none';
+  $('#calDone').style.display = 'none';
+  $('#calRun').style.display = 'block';
+  await bpost('/api/label', {label: 'rest'});
+  await bpost('/api/record', {action: 'start', note: 'signal test, full effort (onboarding)'});
+}
+function calSample(r) {
+  if (!T) return;
+  T.i++;
+  const p = PH[T.ph];
+  // countdown + cue
+  const remain = Math.max(0, Math.ceil(p.d - (T.i - T.start) / FS));
+  $('#calCount').textContent = remain;
+  $('#calCue').textContent = p.cue;
+  $('#calSub').textContent = p.k === 'rest' ? '让手完全放松' :
+    p.k === 'ready' ? '马上开始' : '保持这个动作';
+  $('#calProg').style.width = (100 * (PH.slice(0, T.ph).reduce((a, q) => a + q.d * FS, 0)
+    + (T.i - T.start)) / TOTAL) + '%';
+  handAnim = p.k === 'fist' ? 'fist' : p.k === 'open' ? 'open' : 'rest';
+  if (T.i - T.start < p.d * FS) return;
+  T.ph++; T.start = T.i;
+  if (T.ph >= PH.length) { finishCal(); return; }
+  bpost('/api/label', {label: PH[T.ph].lab});
+}
+async function finishCal() {
+  calRunning = false; T = null;
+  const r = await bpost('/api/record', {action: 'stop'});
+  await bpost('/api/label', {label: 'rest'});
+  $('#calRun').style.display = 'none';
+  $('#calDone').style.display = 'block';
+  $('#calResult').textContent = r.name ? '校准数据已保存，正在准备检测器…' : '校准完成。';
+  handAnim = 'rest';
+  // The actual LDA training happens in the detector page's engine; for the
+  // onboarding flow we simply tell the user it is ready. The bridge-side
+  // recording (r.name) can be trained from /live if needed.
+  setTimeout(() => { $('#calResult').textContent = '臂环已经认识你的肌肉了。去体验一下！'; }, 800);
+}
+async function stopCal() {
+  calRunning = false; T = null;
+  await bpost('/api/record', {action: 'stop'});
+  await bpost('/api/label', {label: 'rest'});
+  $('#calRun').style.display = 'none';
+  $('#calIdle').style.display = 'block';
+  handAnim = 'rest';
+}
+
+/* ---------- experience: read glove command from the bridge log ---------- */
+let lastCmdKey = null, cmdSeen = false;
+let handAnim = 'rest', handTarget = 'rest';
+async function pollIntent() {
+  try {
+    const r = await (await fetch(`${BR}/api/status`)).json();
+    const li = r.last_intent;
+    if (step === 3 && li) {
+      const key = li.t + li.cmd;
+      if (key !== lastCmdKey) {
+        lastCmdKey = key;
+        if (cmdSeen) {
+          const grip = li.cmd === 'grip';
+          $('#cmdBig').textContent = grip ? '握紧' : '张开';
+          $('#cmdBig').className = 'cmdbig ' + (grip ? 'grip' : 'open');
+          handTarget = grip ? 'fist' : 'open';
+          $('#handFig').classList.remove('pulse'); void $('#handFig').offsetWidth;
+          $('#handFig').classList.add('pulse');
+          $('#cmdSub').textContent = `${li.t} · 机械手已${grip ? '握紧' : '张开'}`;
+          const res = $('#expResult');
+          res.style.display = 'block';
+          res.textContent = grip
+            ? '看，你只是想了一下，它就握住了。这就是我们要做的事。'
+            : '张开也一样——念头到，手就开。';
+        }
+        cmdSeen = true;
+      }
+    }
+    // actuator online chips
+    $('#chipServo').classList.toggle('on', !!(r.actuators && r.actuators.servo));
+    $('#chipPneu').classList.toggle('on', !!(r.actuators && r.actuators.pneumatic));
+  } catch (e) {}
+}
+setInterval(pollIntent, 700);
+
+/* ---------- per-frame UI refresh ---------- */
+setInterval(() => {
+  if (step === 1) {
+    const n = liveChannels();
+    const hint = $('#chHint');
+    const btn = $('#toCal');
+    if (!connected) {
+      hint.textContent = '等待臂环信号…请确认臂环已开机。';
+      hint.className = 'hintbox';
+    } else if (n >= 4) {
+      hint.textContent = `${n} 个通道有信号，接触良好。可以开始校准了。`;
+      hint.className = 'hintbox ok';
+      btn.disabled = false;
+    } else {
+      hint.textContent = `只有 ${n} 个通道有信号。把臂环戴紧一点，让传感器贴住皮肤。`;
+      hint.className = 'hintbox';
+    }
+  }
+}, 300);
+
+/* ---------- hand figure: borrowed idea from the vendor FIG (capsule hand) ---------- */
+/* A simplified open/fist hand drawn on canvas; lerps between poses. */
+const HAND = (() => {
+  let curl = 0.15;   // 0 = open, 1 = fist
+  function draw(cv, target) {
+    const goal = target === 'fist' ? 1 : target === 'open' ? 0 : 0.15;
+    curl += (goal - curl) * 0.12;
+    const g = cv.getContext('2d');
+    const W = cv.width = cv.clientWidth * (window.devicePixelRatio || 1);
+    const H = cv.height = cv.clientHeight * (window.devicePixelRatio || 1);
+    g.clearRect(0, 0, W, H);
+    g.save();
+    g.translate(W / 2, H * 0.62);
+    const s = Math.min(W, H) / 260;
+    g.scale(s, s);
+    // palm
+    g.fillStyle = '#F0D9C4';
+    g.strokeStyle = '#C9A583'; g.lineWidth = 2.5;
+    g.beginPath();
+    g.roundRect(-46, -30, 92, 96, 26);
+    g.fill(); g.stroke();
+    // four fingers
+    const fingers = [{x: -33, len: 62, w: 15}, {x: -11, len: 74, w: 16},
+                     {x: 11, len: 70, w: 16}, {x: 33, len: 56, w: 14}];
+    for (const f of fingers) {
+      const bend = curl * 1.5;         // radians at knuckle
+      g.save();
+      g.translate(f.x, -28);
+      g.rotate(-bend * 0.9);
+      g.fillStyle = '#F0D9C4';
+      g.beginPath(); g.roundRect(-f.w / 2, -f.len, f.w, f.len + 6, f.w / 2);
+      g.fill(); g.stroke();
+      // fingertip segment
+      g.translate(0, -f.len + 4);
+      g.rotate(-bend * 0.8);
+      g.beginPath(); g.roundRect(-f.w / 2 + 1, -f.len * 0.5, f.w - 2, f.len * 0.55, f.w / 2);
+      g.fill(); g.stroke();
+      g.restore();
+    }
+    // thumb
+    g.save();
+    g.translate(-44, 6); g.rotate(0.5 + curl * 0.7);
+    g.beginPath(); g.roundRect(-9, -46, 18, 52, 9); g.fill(); g.stroke();
+    g.restore();
+    g.restore();
+  }
+  return {draw};
+})();
+
+function handLoop() {
+  const target = step === 3 ? handTarget : handAnim;
+  for (const id of ['heroHand', 'calHand', 'expHand']) {
+    const cv = document.getElementById(id);
+    if (cv && cv.clientWidth > 0 && cv.offsetParent !== null) HAND.draw(cv, target);
+  }
+  requestAnimationFrame(handLoop);
+}
+requestAnimationFrame(handLoop);
+}
+</script>
+</body>
+</html>

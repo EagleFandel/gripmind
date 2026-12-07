@@ -1,0 +1,8 @@
+{
+  "intake_uid": "CD-AB-D1-6A-35-BE-D3-D4",
+  "exhaust_uid": "CD-AB-21-69-35-BE-23-D3",
+  "inflate_s": 4.0,
+  "deflate_s": 4.0,
+  "max_run_s": 12.0,
+  "min_vout_mv": 3200
+}
