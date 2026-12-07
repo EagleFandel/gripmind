@@ -497,13 +497,22 @@ fetch('/api/config').then(r=>r.ok?r.json():null).then(c=>{if(!c||!c.backend)retu
 $$('#hand [data-b]').forEach(x=>x.addEventListener('click',async()=>{const b=x.dataset.b;say('#handst','saving');
   const r=await post('/api/config',{backend:b});say('#handst',r&&r.ok?null:'notSaved');if(r&&r.ok)showHand(b)}));
 
-/* stream */
-const es=new EventSource('/stream');
-es.onmessage=e=>{const m=JSON.parse(e.data);
-  for(const r of m.s){for(let c=0;c<8;c++)buf[c][head]=r[c+1];head=(head+1)%NB;count=Math.min(NB,count+1);if(T)testSample(r)}
-  if(m.s.length&&!T)detect();
-  st=m.st;if(T&&!st.connected){testEnd(false);say('#tmsg','stoppedDisc')}if(m.s.length)dirty=true;ui()};
-es.onerror=()=>setConn(false,'connLost');
+/* stream. The bridge sends every 50 ms. A link that drops without closing (the cable to the laptop re-plugged, so the
+   laptop's address changed) gives the browser no error, so a stream quiet for 3 s is reopened. A new stream starts
+   with the last 10 s; rows this page already has are skipped (found by its last 5 rows: sequence number and values). */
+let es=null,lastMsg=0,resync=false;const tail=[];
+function unseen(rows){if(!tail.length)return rows;
+  for(let i=rows.length-tail.length;i>=0;i--)if(tail.every((t,k)=>t.every((v,j)=>v===rows[i+k][j])))return rows.slice(i+tail.length);
+  return rows}
+function openStream(){if(es)es.close();lastMsg=performance.now();es=new EventSource('/stream');
+  es.onopen=()=>{resync=true};
+  es.onmessage=e=>{lastMsg=performance.now();const m=JSON.parse(e.data),s=resync?unseen(m.s):m.s;resync=false;
+    for(const r of s){tail.push(r);if(tail.length>5)tail.shift();for(let c=0;c<8;c++)buf[c][head]=r[c+1];head=(head+1)%NB;count=Math.min(NB,count+1);if(T)testSample(r)}
+    if(s.length&&!T)detect();
+    st=m.st;if(T&&!st.connected){testEnd(false);say('#tmsg','stoppedDisc')}if(s.length)dirty=true;ui()};
+  es.onerror=()=>setConn(false,'connLost')}
+openStream();
+setInterval(()=>{if(performance.now()-lastMsg>3000){setConn(false,'connLost');openStream()}},1000);
 
 /* demo figure: a small 3D right arm on a table that does the prompt's move, in time, so the tester can copy it.
    Hand-rolled (capsules for bones, painter's order), no library: the page works offline. */

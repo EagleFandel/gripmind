@@ -340,8 +340,19 @@ function renderFmgChannels(mv) {
   document.getElementById('channels').innerHTML = mv.map((v, i) =>
     `<div class="chbar"><span class="n">ch${i+1}</span><div class="track"><div class="fill" style="width:${Math.min(100, v/top*100)}%"></div></div><span class="v">${Math.round(v)} mV</span></div>`).join('');
 }
-const fmgEvents = new EventSource(location.protocol + '//' + location.hostname + ':8082/stream');  // the bridge's stream: this server has none
-fmgEvents.onmessage = e => {
+// the bridge's stream (this server has none). A drop without an error (the laptop's address changed) leaves it quiet:
+// reopen after 3 s without a message, the bridge sends every 50 ms.
+let fmgEvents = null, fmgLast = 0;
+function fmgOpen() {
+  if (fmgEvents) fmgEvents.close();
+  fmgLast = performance.now();
+  fmgEvents = new EventSource(location.protocol + '//' + location.hostname + ':8082/stream');
+  fmgEvents.onmessage = fmgMessage;
+  fmgEvents.onerror = () => { fmgLiveMv = null; };
+}
+setInterval(() => { if (performance.now() - fmgLast > 3000) { fmgLiveMv = null; fmgOpen(); } }, 1000);
+function fmgMessage(e) {
+  fmgLast = performance.now();
   const m = JSON.parse(e.data);
   for (const row of m.s) {
     for (let c = 0; c < 8; c++) {
@@ -356,8 +367,8 @@ fmgEvents.onmessage = e => {
     lastFmgPaint = now;
     renderFmgChannels(fmgLiveMv);
   }
-};
-fmgEvents.onerror = () => { fmgLiveMv = null; };
+}
+fmgOpen();
 function badge(id, text, on) {
   const b = document.getElementById(id);
   b.textContent = text; b.className = 'badge ' + (on ? 'on' : 'error');
@@ -543,7 +554,10 @@ function setConn(state, text) {
 function connect() {
   setConn('wait', '连接中…');
   const es = new EventSource(`http://${host}:8082/stream`);
+  let last = performance.now();   // quiet for 3 s: the link dropped without an error, reopen
+  const watch = setInterval(() => { if (performance.now() - last > 3000) { clearInterval(watch); es.close(); connect(); } }, 1000);
   es.onmessage = e => {
+    last = performance.now();
     const m = JSON.parse(e.data);
     st = m.st;
     if (st && st.connected) {
@@ -554,7 +568,7 @@ function connect() {
   };
   es.onerror = () => {
     setConn('wait', '连接中断，重连中…');
-    if (es.readyState === EventSource.CLOSED) setTimeout(connect, 3000);
+    if (es.readyState === EventSource.CLOSED) { clearInterval(watch); setTimeout(connect, 3000); }
   };
 }
 connect();

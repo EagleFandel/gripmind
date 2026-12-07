@@ -206,7 +206,10 @@ function setLive(state, text) {
 function connect() {
   setLive('wait', '连接中…');
   const es = new EventSource(`http://${host}:8082/stream`);
+  let last = performance.now();   // quiet for 3 s: the link dropped without an error, reopen
+  const watch = setInterval(() => { if (performance.now() - last > 3000) { clearInterval(watch); es.close(); connect(); } }, 1000);
   es.onmessage = e => {
+    last = performance.now();
     const m = JSON.parse(e.data);
     if (m.s.length) {
       const r = m.s[m.s.length - 1];
@@ -223,7 +226,7 @@ function connect() {
   };
   es.onerror = () => {
     setLive('wait', '桥接连接中断，重连中…');
-    if (es.readyState === EventSource.CLOSED) setTimeout(connect, 3000);
+    if (es.readyState === EventSource.CLOSED) { clearInterval(watch); setTimeout(connect, 3000); }
   };
 }
 connect();
